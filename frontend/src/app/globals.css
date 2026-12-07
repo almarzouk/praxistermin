@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/* One design system for every screen: colours, radii and spacing live here only. */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #eef7f6;
+  --color-brand-100: #d5ece9;
+  --color-brand-200: #acd8d3;
+  --color-brand-500: #138a7e;
+  --color-brand-600: #0f766c; /* 5.3:1 on white, AA for text */
+  --color-brand-700: #0c5f57;
+  --color-brand-800: #0a4a44;
+  --color-ink: #0f1f2e;
+  --color-muted: #52606d; /* 6.4:1 on white */
+  --color-line: #dde3e8;
+  --color-surface: #f6f8fa;
+  --color-danger: #b42318;
+  --color-warning: #a15c07;
+  --color-success: #067647;
+  --radius-card: 0.875rem;
+}
+
+html {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7). */
+:focus-visible {
+  outline: 3px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 100;
+}
+.skip-link:focus {
+  left: 0.5rem;
+  background: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+.tabular { font-variant-numeric: tabular-nums; }

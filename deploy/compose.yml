@@ -1,0 +1,35 @@
+# Production stack. Runs next to a shared Caddy + PostgreSQL 16 on the external
+# docker network `edge` (see docs/betrieb.md). Copy to /opt/praxistermin and
+# provide a .env next to it (see deploy/.env.example).
+name: praxistermin
+services:
+  api:
+    build: ../api
+    image: praxistermin-api:latest
+    container_name: praxistermin-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "4320"
+      COOKIE_SECURE: "true"
+      MAIL_TRANSPORT: outbox
+    networks: [edge]
+    mem_limit: 512m
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}
+        API_INTERNAL_URL: http://praxistermin-api:4320
+    image: praxistermin-web:latest
+    container_name: praxistermin-web
+    restart: unless-stopped
+    depends_on: [api]
+    networks: [edge]
+    mem_limit: 384m
+
+networks:
+  edge:
+    external: true

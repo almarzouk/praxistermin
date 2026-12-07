@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test';
+import { login, STAFF_PASSWORD, uniqueName } from './helpers';
+
+test.skip(!STAFF_PASSWORD, 'E2E_STAFF_PASSWORD not set');
+
+test('reception registers a patient, books, moves and cancels an appointment', async ({ page }) => {
+  const last = uniqueName();
+  await login(page, 'julia.meyer@praxis-lindenhof.example', STAFF_PASSWORD);
+  await expect(page.getByRole('heading', { name: /Guten Tag, Julia/ })).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Patienten' }).click();
+  await page.getByRole('link', { name: 'Neue Person' }).click();
+  await page.getByLabel('Vorname').fill('Max');
+  await page.getByLabel('Nachname').fill(last);
+  await page.getByLabel('Geburtsdatum').fill('1975-02-03');
+  await page.getByLabel('E-Mail-Adresse').fill(`${last.toLowerCase()}@mail.example`);
+  await page.getByRole('button', { name: 'Anlegen' }).click();
+  await expect(page.getByRole('heading', { name: `${last}, Max` })).toBeVisible();
+
+  await page.getByLabel('Recall per E-Mail').check();
+  await expect(page.getByText('Einwilligung gespeichert.')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Termin buchen' }).click();
+  await page.getByRole('combobox', { name: 'Patient/in' }).fill(last);
+  await page.getByRole('option', { name: new RegExp(last) }).click();
+  await page.getByLabel('Terminart').selectOption({ label: 'Kontrolltermin (15 min)' });
+  await page.locator('button[aria-pressed]').first().click();
+  await page.getByRole('button', { name: 'Termin anlegen' }).click();
+  await expect(page.getByRole('heading', { name: /Kontrolltermin/ })).toBeVisible();
+  await expect(page.getByText('Bestätigt').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Verschieben' }).click();
+  await page.getByRole('dialog').locator('button[aria-pressed="false"]').nth(2).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Verschieben' }).click();
+  await expect(page.getByText('Termin verschoben.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Absagen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Absagen' }).click();
+  await expect(page.getByText('Abgesagt').first()).toBeVisible();
+});
+
+test('admin sees reports and the audit log records the patient view', async ({ page }) => {
+  await login(page, 'verwaltung@praxis-lindenhof.example', STAFF_PASSWORD);
+  await page.goto('/app/berichte');
+  await expect(page.getByText('No-Show-Quote', { exact: true })).toBeVisible();
+  await page.goto('/app/patienten');
+  await page.locator('tbody a').first().click();
+  await expect(page.getByRole('heading', { name: 'Stammdaten' })).toBeVisible();
+  await page.goto('/app/verwaltung');
+  await page.getByRole('tab', { name: 'Protokoll' }).click();
+  await expect(page.getByRole('cell', { name: 'patient.viewed' }).first()).toBeVisible();
+});

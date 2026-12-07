@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /app/
+Disallow: /anzeige/
+Disallow: /p/*/termin/
+Disallow: /p/*/bestaetigen/
+Disallow: /api/

@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# CI-only throwaway values for a database that lives for one job.
+env:
+  PGPASSWORD: postgres
+  APP_DB_URL: postgres://pt_app:pt_app@localhost:5432/praxistermin
+  TEST_DATABASE_URL: postgres://pt_app:pt_app@localhost:5432/praxistermin_test
+
+jobs:
+  api:
+    name: API · lint, unit, integration, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Prepare database (non-superuser app role, so RLS applies)
+        run: ../.github/scripts/prepare-db.sh praxistermin_test
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
+      - run: npm audit --omit=dev --audit-level=high
+
+  web:
+    name: Frontend · lint, typecheck, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit -p .
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO_MODE: "true"
+      - run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    name: Playwright · end to end
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://pt_app:pt_app@localhost:5432/praxistermin
+      JWT_SECRET: ci-only-jwt-secret-ci-only-jwt-secret-0123456789
+      APP_ORIGIN: http://localhost:3320
+      COOKIE_SECURE: "false"
+      DEMO_MODE: "true"
+      NEXT_PUBLIC_DEMO_MODE: "true"
+      MAIL_TRANSPORT: outbox
+      SEED_STAFF_PASSWORD: ci-staff-password
+      SEED_OWNER_PASSWORD: ci-owner-password
+      E2E_STAFF_PASSWORD: ci-staff-password
+      DEMO_PASSWORD: PraxisTermin-Demo-2026
+      API_INTERNAL_URL: http://localhost:4320
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare database
+        run: .github/scripts/prepare-db.sh praxistermin
+      - name: Build API, migrate and seed
+        working-directory: api
+        run: |
+          npm ci
+          npm run build
+          node dist/cli.js migrate
+          node dist/cli.js seed --small
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Run Playwright
+        working-directory: frontend
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
