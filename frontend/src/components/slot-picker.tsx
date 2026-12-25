@@ -44,14 +44,14 @@ export function SlotPicker({
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <Button variant="secondary" size="sm" onClick={() => setFrom(addDays(from, -days))} disabled={from <= start0} aria-label={t('previousWeek')}>
+      <div className="mb-6 flex items-center justify-between gap-2">
+        <Button variant="secondary" className="w-11 px-0" onClick={() => setFrom(addDays(from, -days))} disabled={from <= start0} aria-label={t('previousWeek')}>
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <p className="text-sm font-medium" aria-live="polite">
-          {fmt.date(from, locale)} – {fmt.date(to, locale)}
+        <p className="text-center font-bold tracking-[-0.02em]" aria-live="polite">
+          {fmt.dateShort(from, locale)} – {fmt.dateShort(to, locale)}
         </p>
-        <Button variant="secondary" size="sm" onClick={() => setFrom(addDays(from, days))} aria-label={t('nextWeek')}>
+        <Button variant="secondary" className="w-11 px-0" onClick={() => setFrom(addDays(from, days))} aria-label={t('nextWeek')}>
           <ChevronRight className="size-4" aria-hidden />
         </Button>
       </div>
@@ -69,11 +69,11 @@ export function SlotPicker({
         />
       )}
       {q.data && byDay.size > 0 && (
-        <div className="space-y-5">
+        <div className="grid gap-7">
           {[...byDay.entries()].map(([day, slots]) => (
-            <fieldset key={day}>
-              <legend className="mb-2 text-sm font-semibold">{fmt.dateLong(day, locale)}</legend>
-              <div className="flex flex-wrap gap-2">
+            <fieldset key={day} className="min-w-0">
+              <legend className="mb-2.5 text-lg font-bold tracking-[-0.02em]">{fmt.dayName(day, locale)}</legend>
+              <div className={cx('grid gap-2', practitionerNames ? 'grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(5rem,1fr))]')}>
                 {slots.map((s) => {
                   const selected = value?.start === s.start && value.practitionerId === s.practitionerId;
                   return (
@@ -83,12 +83,13 @@ export function SlotPicker({
                       aria-pressed={selected}
                       onClick={() => onChange(s)}
                       className={cx(
-                        'tabular rounded-lg border px-3 py-2 text-left text-sm transition',
-                        selected ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white hover:border-brand-500',
+                        'tabular min-h-11 rounded-[1.375rem] px-4.5 text-left transition-colors',
+                        practitionerNames ? 'py-1.5' : 'px-2 text-center',
+                        selected ? 'bg-ink text-white' : 'bg-brand-50 hover:bg-brand-200',
                       )}
                     >
-                      <span className="font-semibold">{fmt.time(s.start)}</span>
-                      {practitionerNames && <span className={cx('block text-xs', selected ? 'text-brand-50' : 'text-muted')}>{practitionerNames[s.practitionerId]}</span>}
+                      <span className="font-bold">{fmt.time(s.start)}</span>
+                      {practitionerNames && <span className={cx('block truncate text-[0.8125rem] leading-tight', selected ? 'text-brand-200' : 'text-muted')}>{practitionerNames[s.practitionerId]}</span>}
                     </button>
                   );
                 })}

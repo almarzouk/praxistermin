@@ -8,7 +8,7 @@ import { DbService, Tx } from '../database/db.service.js';
 import * as s from '../database/schema.js';
 import { JobsService } from '../jobs/jobs.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { computeSlots, dayBounds, PRACTICE_TZ, toRange } from '../scheduling/slot-engine.js';
+import { berlinDate, computeSlots, dayBounds, PRACTICE_TZ, toRange } from '../scheduling/slot-engine.js';
 import { SchedulingService } from '../scheduling/scheduling.service.js';
 import type * as d from './appointments.dto.js';
 import { Appointment, BookingService } from './booking.service.js';
@@ -33,6 +33,13 @@ export class AppointmentsService {
     return practitionerId;
   }
 
+  /** The pattern in the DTO lets 2026-02-31 through; dates that do not exist end here. */
+  private daysBetween(from: string, to: string): number {
+    const [a, b] = [from, to].map((d) => DateTime.fromISO(d, { zone: PRACTICE_TZ }));
+    if (!a.isValid || !b.isValid) throw unprocessable('invalid_range', 'Ungültiges Datum.');
+    return Math.round(b.diff(a, 'days').days);
+  }
+
   private async load(tx: Tx, u: AuthUser, id: string): Promise<Appointment> {
     const [a] = await tx.select().from(s.appointments).where(eq(s.appointments.id, id));
     if (!a || (u.role === 'arzt' && a.practitionerId !== u.prid)) throw notFound('appointment');
@@ -54,6 +61,7 @@ export class AppointmentsService {
   }
 
   async calendar(u: AuthUser, q: d.CalendarQuery) {
+    this.daysBetween(q.from, q.to);
     const from = dayBounds(q.from).start;
     const to = dayBounds(q.to).end;
     const practitionerId = this.scope(u, q.practitionerId);
@@ -277,6 +285,108 @@ export class AppointmentsService {
         onlineBookingsLast7Days: online7,
         next,
       };
+    });
+  }
+
+  /**
+   * One practice day for the picture on the start page: appointments with their waiting room times,
+   * opening hours, absences and the neighbouring days that have appointments. Doctors get their own lane only.
+   */
+  dashboardDay(u: AuthUser, date: string) {
+    const parsed = DateTime.fromISO(date, { zone: PRACTICE_TZ });
+    if (!parsed.isValid) throw unprocessable('invalid_range', 'Ungültiges Datum.');
+    const day = dayBounds(date);
+    const practitionerId = this.scope(u);
+    return this.dbs.tenant(u.pid, async (tx) => {
+      const mine = practitionerId ? eq(s.appointments.practitionerId, practitionerId) : undefined;
+      const notCancelled = sql`${s.appointments.status} <> 'cancelled'`;
+      const appointments = await tx
+        .select({
+          id: s.appointments.id, startsAt: s.appointments.startsAt, endsAt: s.appointments.endsAt, status: s.appointments.status, source: s.appointments.source,
+          practitionerId: s.appointments.practitionerId, locationId: s.appointments.locationId,
+          typeId: s.appointmentTypes.id, typeName: s.appointmentTypes.name, typeColor: s.appointmentTypes.color, patientName,
+          callNumber: s.queueEntries.callNumber, queueStatus: s.queueEntries.status, arrivedAt: s.queueEntries.arrivedAt,
+          calledAt: s.queueEntries.calledAt, startedAt: s.queueEntries.startedAt, finishedAt: s.queueEntries.finishedAt, roomName: s.rooms.name,
+        })
+        .from(s.appointments)
+        .innerJoin(s.appointmentTypes, eq(s.appointmentTypes.id, s.appointments.appointmentTypeId))
+        .leftJoin(s.patients, eq(s.patients.id, s.appointments.patientId))
+        .leftJoin(s.queueEntries, eq(s.queueEntries.appointmentId, s.appointments.id))
+        .leftJoin(s.rooms, eq(s.rooms.id, s.queueEntries.roomId))
+        .where(and(gte(s.appointments.startsAt, day.start), lt(s.appointments.startsAt, day.end), mine, notCancelled))
+        .orderBy(asc(s.appointments.startsAt));
+      const hours = await tx
+        .select({ practitionerId: s.workingHours.practitionerId, startTime: s.workingHours.startTime, endTime: s.workingHours.endTime })
+        .from(s.workingHours)
+        .where(and(eq(s.workingHours.weekday, parsed.weekday), practitionerId ? eq(s.workingHours.practitionerId, practitionerId) : undefined))
+        .orderBy(asc(s.workingHours.startTime));
+      const absences = await tx
+        .select({ practitionerId: s.absences.practitionerId, startsAt: s.absences.startsAt, endsAt: s.absences.endsAt, reason: s.absences.reason })
+        .from(s.absences)
+        .where(and(lt(s.absences.startsAt, day.end), sql`${s.absences.endsAt} > ${day.start.toISOString()}::timestamptz`, practitionerId ? eq(s.absences.practitionerId, practitionerId) : undefined));
+      const [holiday] = await tx
+        .select({ name: s.publicHolidays.name })
+        .from(s.publicHolidays)
+        .innerJoin(s.holidayCalendars, eq(s.holidayCalendars.id, s.publicHolidays.calendarId))
+        .innerJoin(s.practices, eq(s.practices.state, s.holidayCalendars.state))
+        .where(and(eq(s.practices.id, u.pid), eq(s.publicHolidays.date, date)));
+      const [before] = await tx.select({ at: s.appointments.startsAt }).from(s.appointments).where(and(lt(s.appointments.startsAt, day.start), mine, notCancelled)).orderBy(desc(s.appointments.startsAt)).limit(1);
+      const [after] = await tx.select({ at: s.appointments.startsAt }).from(s.appointments).where(and(gte(s.appointments.startsAt, day.end), mine, notCancelled)).orderBy(asc(s.appointments.startsAt)).limit(1);
+      return {
+        date,
+        holiday: holiday?.name ?? null,
+        previous: before ? berlinDate(before.at) : null,
+        next: after ? berlinDate(after.at) : null,
+        appointments,
+        hours,
+        absences,
+      };
+    });
+  }
+
+  /** Counts per day, per type and per hour for the charts on the start page. Same scope as the calendar: doctors see their own figures only. */
+  dashboardSeries(u: AuthUser, q: d.SeriesQuery) {
+    const span = this.daysBetween(q.from, q.to);
+    if (span < 0) throw unprocessable('invalid_range', 'Ungültiger Zeitraum.');
+    if (span > 100) throw unprocessable('range_too_long', 'Maximal 100 Tage.');
+    const practitionerId = this.scope(u, q.practitionerId);
+    return this.dbs.tenant(u.pid, async (tx) => {
+      const local = sql`(${s.appointments.startsAt} at time zone 'Europe/Berlin')`;
+      const where = and(
+        gte(s.appointments.startsAt, dayBounds(q.from).start), lt(s.appointments.startsAt, dayBounds(q.to).end),
+        practitionerId ? eq(s.appointments.practitionerId, practitionerId) : undefined,
+      );
+      const count = (condition: ReturnType<typeof sql>) => sql<number>`count(*) filter (where ${condition})::int`;
+      const kept = sql`${s.appointments.status} <> 'cancelled'`;
+      const wait = sql`extract(epoch from (coalesce(${s.queueEntries.calledAt}, ${s.queueEntries.startedAt}) - ${s.queueEntries.arrivedAt})) / 60`;
+      const waits = { waitMinutes: sql<number>`coalesce(round(sum(${wait})), 0)::int`, waited: sql<number>`count(${wait})::int` };
+      const days = await tx
+        .select({
+          date: sql<string>`to_char(${local}, 'YYYY-MM-DD')`, practitionerId: s.appointments.practitionerId,
+          appointments: count(kept), done: count(sql`${s.appointments.status} = 'done'`), noShows: count(sql`${s.appointments.status} = 'no_show'`), cancelled: count(sql`${s.appointments.status} = 'cancelled'`),
+          online: count(sql`${kept} and ${s.appointments.source} = 'online'`), phone: count(sql`${kept} and ${s.appointments.source} = 'phone'`), walkIn: count(sql`${kept} and ${s.appointments.source} = 'walk_in'`),
+          recall: count(sql`${kept} and ${s.appointments.source} = 'recall'`), waitlist: count(sql`${kept} and ${s.appointments.source} = 'waitlist'`), ...waits,
+        })
+        .from(s.appointments)
+        .leftJoin(s.queueEntries, eq(s.queueEntries.appointmentId, s.appointments.id))
+        .where(where)
+        .groupBy(sql`1`, s.appointments.practitionerId)
+        .orderBy(sql`1`);
+      const types = await tx
+        .select({ typeId: s.appointmentTypes.id, name: s.appointmentTypes.name, color: s.appointmentTypes.color, practitionerId: s.appointments.practitionerId, appointments: count(kept), noShows: count(sql`${s.appointments.status} = 'no_show'`) })
+        .from(s.appointments)
+        .innerJoin(s.appointmentTypes, eq(s.appointmentTypes.id, s.appointments.appointmentTypeId))
+        .where(where)
+        .groupBy(s.appointmentTypes.id, s.appointmentTypes.name, s.appointmentTypes.color, s.appointments.practitionerId)
+        .orderBy(asc(s.appointmentTypes.name));
+      const hours = await tx
+        .select({ weekday: sql<number>`extract(isodow from ${local})::int`, hour: sql<number>`extract(hour from ${local})::int`, practitionerId: s.appointments.practitionerId, appointments: count(kept), ...waits })
+        .from(s.appointments)
+        .leftJoin(s.queueEntries, eq(s.queueEntries.appointmentId, s.appointments.id))
+        .where(where)
+        .groupBy(sql`1`, sql`2`, s.appointments.practitionerId)
+        .orderBy(sql`1`, sql`2`);
+      return { range: { from: q.from, to: q.to }, days, types, hours };
     });
   }
 }

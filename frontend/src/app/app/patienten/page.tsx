@@ -38,11 +38,11 @@ export default function PatientsPage() {
         )}
       />
       <Card>
-        <div className="border-b border-line p-4">
+        <div className="p-4 pb-2 sm:p-5 sm:pb-2">
           <label htmlFor="patient-search" className="sr-only">{t('search')}</label>
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input id="patient-search" type="search" className="pl-9" placeholder={t('searchPlaceholder')} value={term} onChange={(e) => setTerm(e.target.value)} />
+          <div className="relative max-w-xl">
+            <Search className="pointer-events-none absolute top-1/2 left-4.5 size-5 -translate-y-1/2 text-muted" aria-hidden />
+            <Input id="patient-search" type="search" className="h-13 pl-12 text-base" placeholder={t('searchPlaceholder')} value={term} onChange={(e) => setTerm(e.target.value)} />
           </div>
         </div>
         {list.isPending && <div className="p-4"><LoadingState /></div>}
@@ -55,7 +55,7 @@ export default function PatientsPage() {
                 <tr>
                   <Th>{t('name')}</Th>
                   <Th>{t('birthDate')}</Th>
-                  <Th>{t('insurance')}</Th>
+                  <Th className="hidden sm:table-cell">{t('insurance')}</Th>
                   <Th className="hidden md:table-cell">{t('contact')}</Th>
                   <Th className="hidden lg:table-cell">{t('lastVisit')}</Th>
                   <Th className="hidden lg:table-cell">{t('nextAppointment')}</Th>
@@ -69,10 +69,10 @@ export default function PatientsPage() {
                       <span className="block text-xs text-muted">{p.patientNumber}</span>
                     </Td>
                     <Td className="tabular">{fmt.birth(p.birthDate)} <span className="text-xs text-muted">({age(p.birthDate)})</span></Td>
-                    <Td><Badge tone={p.insuranceType === 'pkv' ? 'purple' : p.insuranceType === 'selbst' ? 'amber' : 'gray'}>{ti(p.insuranceType)}</Badge></Td>
-                    <Td className="hidden text-xs text-muted md:table-cell">{p.email ?? '—'}<br />{p.mobile ?? ''}</Td>
-                    <Td className="tabular hidden lg:table-cell">{p.lastVisitAt ? fmt.date(p.lastVisitAt, locale) : '—'}</Td>
-                    <Td className="tabular hidden lg:table-cell">{p.nextAppointment ? fmt.dateTime(p.nextAppointment, locale) : '—'}</Td>
+                    <Td className="hidden sm:table-cell"><Badge tone={p.insuranceType === 'pkv' ? 'purple' : p.insuranceType === 'selbst' ? 'amber' : 'gray'}>{ti(p.insuranceType)}</Badge></Td>
+                    <Td className="hidden text-xs text-muted md:table-cell">{p.email ?? '–'}<br />{p.mobile ?? ''}</Td>
+                    <Td className="tabular hidden lg:table-cell">{p.lastVisitAt ? fmt.date(p.lastVisitAt, locale) : '–'}</Td>
+                    <Td className="tabular hidden lg:table-cell">{p.nextAppointment ? fmt.dateTime(p.nextAppointment, locale) : '–'}</Td>
                   </tr>
                 ))}
               </tbody>

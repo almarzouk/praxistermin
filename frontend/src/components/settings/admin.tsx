@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
+import { channelName, fmt } from '@/lib/format';
 import { drName, useAction, usePractitioners } from '@/lib/hooks';
 import type { Page, Role } from '@/lib/types';
 import { Alert, Badge, Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, Field, Input, LoadingState, Modal, Pagination, Select, Table, Td, Textarea, Th } from '../ui';
@@ -42,7 +42,7 @@ export function UsersAdmin() {
                   </Select>
                   {m.role === 'arzt' && m.practitionerId && <span className="block text-xs text-muted">{drName(docs.data?.find((d) => d.id === m.practitionerId))}</span>}
                 </Td>
-                <Td className="tabular hidden text-sm md:table-cell">{m.lastLoginAt ? fmt.dateTime(m.lastLoginAt, locale) : '—'}</Td>
+                <Td className="tabular hidden text-sm md:table-cell">{m.lastLoginAt ? fmt.dateTime(m.lastLoginAt, locale) : '–'}</Td>
                 <Td><input type="checkbox" aria-label={t('active')} className="size-4 accent-brand-600" checked={m.isActive} onChange={(e) => patch.mutate({ id: m.membershipId, body: { isActive: e.target.checked } })} /></Td>
               </tr>
             ))}
@@ -56,7 +56,7 @@ export function UsersAdmin() {
             <Field label={t('lastName')}>{(p) => <Input {...p} value={nu.lastName} onChange={(e) => setNu({ ...nu, lastName: e.target.value })} />}</Field>
             <Field label={t('email')} className="sm:col-span-2">{(p) => <Input {...p} type="email" autoComplete="off" value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} />}</Field>
             <Field label={t('role')}>{(p) => <Select {...p} value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value as Role })}>{(['admin', 'mfa', 'arzt'] as const).map((r) => <option key={r} value={r}>{tn(r)}</option>)}</Select>}</Field>
-            {nu.role === 'arzt' && <Field label={t('doctor')}>{(p) => <Select {...p} value={nu.practitionerId} onChange={(e) => setNu({ ...nu, practitionerId: e.target.value })}><option value="">—</option>{docs.data?.map((d) => <option key={d.id} value={d.id}>{drName(d)}</option>)}</Select>}</Field>}
+            {nu.role === 'arzt' && <Field label={t('doctor')}>{(p) => <Select {...p} value={nu.practitionerId} onChange={(e) => setNu({ ...nu, practitionerId: e.target.value })}><option value="">–</option>{docs.data?.map((d) => <option key={d.id} value={d.id}>{drName(d)}</option>)}</Select>}</Field>}
             <Field label={t('initialPassword')} hint={t('passwordHint')} className="sm:col-span-2">{(p) => <Input {...p} type="password" autoComplete="new-password" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} />}</Field>
           </div>
         )}
@@ -133,7 +133,7 @@ export function PrivacyAdmin() {
             {rules.data?.map((r) => {
               const v = edits[r.entity] ?? { keepDays: r.keepDays, action: r.action };
               return (
-                <li key={r.id} className="flex flex-wrap items-end gap-3 px-5 py-3">
+                <li key={r.id} className="flex flex-wrap items-end gap-3 px-6 py-3">
                   <p className="w-48 font-medium">{t(`entity.${r.entity}` as 'entity.appointments')}</p>
                   <Field label={t('keepDays')}>{(p) => <Input {...p} type="number" min={1} max={3650} value={v.keepDays} onChange={(e) => setEdits({ ...edits, [r.entity]: { ...v, keepDays: Number(e.target.value) } })} className="w-28" />}</Field>
                   <Field label={t('afterwards')}>{(p) => <Select {...p} value={v.action} onChange={(e) => setEdits({ ...edits, [r.entity]: { ...v, action: e.target.value } })} className="w-40"><option value="anonymize">{t('anonymize')}</option><option value="delete">{t('delete')}</option></Select>}</Field>
@@ -152,7 +152,7 @@ export function PrivacyAdmin() {
             <tbody>
               {requests.data?.map((r) => (
                 <tr key={r.id}>
-                  <Td><Link href={`/app/patienten/${r.patientId}`} className="font-medium text-brand-700 hover:underline">{r.patientName}</Link>{r.note && <span className="block text-xs text-muted">{r.note}</span>}</Td>
+                  <Td><Link href={`/app/patienten/${r.patientId}`} className="font-semibold text-brand-700 hover:underline">{r.patientName}</Link>{r.note && <span className="block text-xs text-muted">{r.note}</span>}</Td>
                   <Td>{t(`req.${r.kind}`)}</Td>
                   <Td className="tabular text-sm">{fmt.date(r.requestedAt, locale)}<span className="block text-xs text-muted">{t('dueBy', { date: fmt.date(new Date(new Date(r.requestedAt).getTime() + 30 * 86400_000), locale) })}</span></Td>
                   <Td>
@@ -168,7 +168,7 @@ export function PrivacyAdmin() {
             </tbody>
           </Table>
         )}
-        <div className="p-5"><Alert tone="info">{t('requestsHint')}</Alert></div>
+        <div className="px-6 pt-1 pb-6"><Alert tone="info">{t('requestsHint')}</Alert></div>
       </Card>
       <Card>
         <CardHeader title={t('runs')} />
@@ -210,9 +210,9 @@ export function ConsentTextsAdmin() {
       {q.isError && <ErrorState error={q.error} />}
       <ul className="divide-y divide-line">
         {current.map((c) => (
-          <li key={c.id} className="px-5 py-4">
+          <li key={c.id} className="px-6 py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">{t(`purpose.${c.purpose}` as 'purpose.reminder')}{c.channel && ` · ${c.channel.toUpperCase()}`} <Badge tone="blue">v{c.version}</Badge></p>
+              <p className="font-medium">{t(`purpose.${c.purpose}` as 'purpose.reminder')}{c.channel && ` · ${channelName(c.channel)}`} <Badge tone="blue">v{c.version}</Badge></p>
               <Button size="sm" variant="secondary" onClick={() => setEdit({ purpose: c.purpose, channel: c.channel, body: c.body, bodyEn: c.bodyEn })}>{t('newVersion')}</Button>
             </div>
             <p className="mt-2 text-sm text-muted">{locale === 'en' ? c.bodyEn : c.body}</p>

@@ -30,7 +30,7 @@ function ResourceList({ kind }: { kind: 'rooms' | 'devices' }) {
       {q.isPending ? <div className="p-4"><LoadingState rows={2} /></div> : (
         <ul className="divide-y divide-line">
           {q.data?.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3">
+            <li key={r.id} className="flex items-center justify-between gap-3 px-6 py-3">
               <div><p className="font-medium">{r.name} {!r.isActive && <Badge>{t('inactive')}</Badge>}</p><p className="text-sm text-muted">{t(`kind.${r.kind}` as 'kind.ekg')} · {locName(r.locationId)}</p></div>
               <Button size="sm" variant="secondary" onClick={() => setEdit({ ...r })}>{t('edit')}</Button>
             </li>
@@ -69,7 +69,7 @@ export function HolidaysSettings() {
     <Card>
       <CardHeader title={t('holidays')} description={t('holidaysLead')} action={<Select aria-label={t('year')} value={year} onChange={(e) => setYear(Number(e.target.value))} className="h-8 w-28">{[year - 1, year, year + 1].map((y) => <option key={y}>{y}</option>)}</Select>} />
       {q.isPending ? <div className="p-4"><LoadingState rows={3} /></div> : (
-        <ul className="grid gap-x-6 p-5 sm:grid-cols-2">
+        <ul className="grid gap-x-6 px-6 pt-1 pb-6 sm:grid-cols-2">
           {q.data?.map((h) => <li key={h.date} className="flex justify-between border-b border-line py-2 text-sm"><span>{h.name}</span><span className="tabular text-muted">{fmt.dateShort(h.date, locale)}</span></li>)}
         </ul>
       )}
@@ -84,7 +84,7 @@ function Qr({ url }: { url: string }) {
   }, [url]);
   // A data URL needs no image optimisation.
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={src} alt="" width={120} height={120} className="rounded border border-line" /> : null;
+  return src ? <img src={src} alt="" width={120} height={120} className="rounded-lg" /> : null;
 }
 
 export function DisplaysSettings() {
@@ -102,7 +102,7 @@ export function DisplaysSettings() {
       {q.isPending ? <div className="p-4"><LoadingState rows={2} /></div> : (
         <ul className="divide-y divide-line">
           {q.data?.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+            <li key={s.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
               <Qr url={`${origin}/anzeige/${s.publicKey}`} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{s.name}</p>

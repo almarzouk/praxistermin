@@ -1138,6 +1138,69 @@
         ]
       }
     },
+    "/api/v1/dashboard/day": {
+      "get": {
+        "operationId": "AppointmentsController_dashboardDay",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
+    "/api/v1/dashboard/series": {
+      "get": {
+        "operationId": "AppointmentsController_dashboardSeries",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "practitionerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
     "/api/v1/calendar": {
       "get": {
         "operationId": "AppointmentsController_calendar",

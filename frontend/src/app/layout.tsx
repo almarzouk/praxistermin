@@ -14,13 +14,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#0f766c' };
+export const viewport: Viewport = { themeColor: '#052f36' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const t = await getTranslations('chrome');
   return (
-    <html lang={locale}>
+    <html lang={locale} data-scroll-behavior="smooth">
       <body className="min-h-screen">
         <a href="#main" className="skip-link">
           {t('skipToContent')}

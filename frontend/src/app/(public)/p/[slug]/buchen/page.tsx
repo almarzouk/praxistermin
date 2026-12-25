@@ -2,14 +2,15 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { DemoMailbox } from '@/components/demo-mailbox';
+import { PublicPage, PublicState } from '@/components/public-page';
 import { SlotPicker } from '@/components/slot-picker';
+import { DayStrip } from '@/components/tracks';
 import { Alert, Button, Card, Checkbox, cx, ErrorState, Field, Input, LoadingState, Select, useProblemMessage } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmt, today } from '@/lib/format';
@@ -33,16 +34,18 @@ const patientSchema = z.object({
 }).refine((v) => !v.reminderSms || !!v.mobile, { path: ['mobile'], message: 'mobile_required' });
 type PatientForm = z.infer<typeof patientSchema>;
 
-function Steps({ step }: { step: number }) {
+function Steps({ step, values }: { step: number; values: (string | null)[] }) {
   const t = useTranslations('booking');
   const labels = [t('stepType'), t('stepSlot'), t('stepData'), t('stepDone')];
   return (
-    <ol className="mb-8 grid grid-cols-4 gap-2" aria-label={t('progress')}>
+    <ol className="mt-7 grid grid-cols-4 gap-2 lg:mt-9 lg:grid-cols-1" aria-label={t('progress')}>
       {labels.map((l, i) => (
-        <li key={l} aria-current={i === step ? 'step' : undefined} className="text-xs font-medium sm:text-sm">
-          <span className={cx('mb-2 block h-1.5 rounded-full', i <= step ? 'bg-brand-600' : 'bg-line')} />
-          <span className={i === step ? 'text-ink' : 'text-muted'}>
-            {i + 1}. {l}
+        <li key={l} aria-current={i === step ? 'step' : undefined} className={cx('text-sm font-semibold transition-colors lg:flex lg:min-h-16 lg:items-center lg:gap-4 lg:rounded-full lg:py-2 lg:pr-6 lg:pl-2 lg:text-base', i === step ? 'lg:bg-ink lg:text-white' : i < step ? 'lg:bg-white' : 'text-muted lg:bg-white/45')}>
+          <span className={cx('mb-2 block h-2 rounded-full lg:hidden', i <= step ? 'bg-ink' : 'bg-white')} />
+          <span className={cx('tabular hidden size-12 shrink-0 place-items-center rounded-full text-lg font-bold lg:grid', i === step ? 'bg-brand-300 text-ink' : i < step ? 'bg-brand-200 text-ink' : 'bg-white text-ink')} aria-hidden>{i + 1}</span>
+          <span className="min-w-0">
+            {l}
+            {values[i] && i <= step && <span className={cx('hidden text-sm font-medium lg:block', i === step ? 'text-brand-200' : 'text-muted')}>{values[i]}</span>}
           </span>
         </li>
       ))}
@@ -121,18 +124,20 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
   }, [step]);
 
   const e = form.formState.errors;
+  const typeName = type ? (locale === 'en' ? type.nameEn : type.name) : null;
+  const values = [
+    type && typeName ? `${typeName}, ${tp('minutes', { n: type.durationMinutes })}` : null,
+    slot ? `${fmt.dateShort(slot.start, locale)}, ${fmt.time(slot.start)}, ${names[slot.practitionerId]}` : null,
+    null,
+    null,
+  ];
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <p className="text-sm font-medium text-brand-700">{info.practice.name}</p>
-      <h1 id="wizard-title" tabIndex={-1} className="mt-1 mb-6 text-2xl font-semibold tracking-tight focus-visible:outline-none">
-        {t('title')}
-      </h1>
-      <Steps step={step} />
+    <PublicPage practice={{ name: info.practice.name, href: `/p/${slug}` }} title={t('title')} titleId="wizard-title" aside={<Steps step={step} values={values} />}>
 
       {book.isError && step === 1 && <div className="mb-4"><Alert tone="warning">{msg(book.error)}</Alert></div>}
 
       {step === 0 && (
-        <Card className="space-y-6 p-6">
+        <Card className="space-y-7 p-6 sm:p-9">
           <Field label={t('reason')} required>
             {(p) => (
               <Select {...p} value={typeId} onChange={(ev) => setTypeId(ev.target.value)}>
@@ -146,14 +151,14 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
             )}
           </Field>
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">{t('patientStatus')} <span className="text-danger" aria-hidden>*</span></legend>
+            <legend className="mb-2 text-sm font-semibold">{t('patientStatus')} <span className="text-danger" aria-hidden>*</span></legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {[
                 { v: false, l: t('existing') },
                 { v: true, l: t('new') },
               ].map((o) => (
-                <label key={String(o.v)} className={cx('flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm', isNew === o.v ? 'border-brand-600 bg-brand-50' : 'border-line')}>
-                  <input type="radio" name="isNew" checked={isNew === o.v} onChange={() => setIsNew(o.v)} className="accent-brand-600" />
+                <label key={String(o.v)} className={cx('flex min-h-13 cursor-pointer items-center gap-3 rounded-full px-5 py-2.5 text-[0.9375rem] font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500', isNew === o.v ? 'bg-ink text-white' : 'bg-surface hover:bg-brand-100')}>
+                  <input type="radio" name="isNew" checked={isNew === o.v} onChange={() => setIsNew(o.v)} className="size-4.5 shrink-0 accent-brand-300 outline-none!" />
                   {o.l}
                 </label>
               ))}
@@ -170,7 +175,7 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
           </Field>
           {typeProblem && <Alert tone="warning">{typeProblem}</Alert>}
           <div className="flex justify-end">
-            <Button onClick={() => setStep(1)} disabled={!type || isNew === null || !!typeProblem}>
+            <Button size="lg" onClick={() => setStep(1)} disabled={!type || isNew === null || !!typeProblem}>
               {t('next')}
             </Button>
           </div>
@@ -178,13 +183,13 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
       )}
 
       {step === 1 && type && (
-        <Card className="p-6">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <Card className="p-6 sm:p-9">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm text-muted">{t('chosen')}</p>
-              <p className="font-semibold">{locale === 'en' ? type.nameEn : type.name}</p>
+              <p className="text-2xl font-bold tracking-[-0.03em]">{typeName}</p>
             </div>
-            <Field label={t('doctor')} className="w-64">
+            <Field label={t('doctor')} className="w-full sm:w-72">
               {(p) => (
                 <Select {...p} value={doctor} onChange={(ev) => { setDoctor(ev.target.value); setSlot(null); }}>
                   <option value="">{t('anyDoctor')}</option>
@@ -202,19 +207,19 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
             onChange={setSlot}
             practitionerNames={names}
           />
-          <div className="mt-6 flex justify-between">
-            <Button variant="secondary" onClick={() => setStep(0)}>{t('back')}</Button>
-            <Button onClick={() => setStep(2)} disabled={!slot}>{t('next')}</Button>
+          <div className={cx('mt-8 flex justify-between', slot && 'sticky bottom-3 z-10 -mx-3 rounded-full bg-white p-3 shadow-float')}>
+            <Button size="lg" variant="secondary" onClick={() => setStep(0)}>{t('back')}</Button>
+            <Button size="lg" onClick={() => setStep(2)} disabled={!slot}>{t('next')}</Button>
           </div>
         </Card>
       )}
 
       {step === 2 && slot && type && (
         <form onSubmit={form.handleSubmit((v) => book.mutate(v))} noValidate>
-          <Card className="mb-4 bg-brand-50 p-4 text-sm">
-            <strong>{locale === 'en' ? type.nameEn : type.name}</strong> · {fmt.dateLong(slot.start, locale)}, {fmt.time(slot.start)} · {names[slot.practitionerId]}
+          <Card className="mb-4 px-6 py-4 text-[0.9375rem] lg:hidden">
+            <strong className="block">{typeName}</strong> {fmt.dateLong(slot.start, locale)}, {fmt.time(slot.start)}, {names[slot.practitionerId]}
           </Card>
-          <Card className="space-y-5 p-6">
+          <Card className="space-y-7 p-6 sm:p-9">
             {book.isError && <Alert tone="danger">{msg(book.error)}</Alert>}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t('firstName')} required error={e.firstName && t('required')}>{(p) => <Input {...p} autoComplete="given-name" {...form.register('firstName')} />}</Field>
@@ -229,9 +234,9 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
             <div aria-hidden className="absolute -left-[9999px]">
               <label>Website<input tabIndex={-1} autoComplete="off" {...form.register('website')} /></label>
             </div>
-            <fieldset className="space-y-3 rounded-lg border border-line p-4">
-              <legend className="px-1 text-sm font-semibold">{t('consentsTitle')}</legend>
-              <p className="text-xs text-muted">{t('consentsLead')}</p>
+            <fieldset className="space-y-4 rounded-2xl bg-surface p-5 sm:p-6">
+              <legend className="float-left w-full text-lg font-bold tracking-tight">{t('consentsTitle')}</legend>
+              <p className="clear-both text-sm text-muted">{t('consentsLead')}</p>
               <Checkbox label={t('reminderEmail')} description={consentText('reminder', 'email')} {...form.register('reminderEmail')} />
               <Checkbox label={t('reminderSms')} description={consentText('reminder', 'sms')} {...form.register('reminderSms')} />
               <Checkbox label={t('recallEmail')} description={consentText('recall', 'email')} {...form.register('recallEmail')} />
@@ -250,33 +255,31 @@ function Wizard({ info, slug }: { info: PublicInfo; slug: string }) {
               />
               {e.privacy && <p className="mt-1 text-xs font-medium text-danger">{t('privacyRequired')}</p>}
             </div>
-            <div className="flex justify-between">
-              <Button type="button" variant="secondary" onClick={() => setStep(1)}>{t('back')}</Button>
-              <Button type="submit" loading={book.isPending}>{t('submit')}</Button>
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button size="lg" type="button" variant="secondary" onClick={() => setStep(1)}>{t('back')}</Button>
+              <Button size="lg" type="submit" loading={book.isPending}>{t('submit')}</Button>
             </div>
           </Card>
         </form>
       )}
 
       {step === 3 && done && (
-        <Card className="p-8 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-success" aria-hidden />
-          <h2 className="mt-3 text-xl font-semibold">{t('doneTitle')}</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t('doneText')}</p>
-          <div className="text-left">
-            <DemoMailbox message={done.demoMessage} />
-          </div>
+        <Card className="p-6 sm:p-9">
+          <h2 className="text-3xl font-bold tracking-[-0.035em]">{t('doneTitle')}</h2>
+          <p className="mt-2 max-w-md text-[1.0625rem] text-muted">{t('doneText')}</p>
+          {slot && <div className="mt-6"><DayStrip startsAt={slot.start} endsAt={slot.end} /></div>}
+          <DemoMailbox message={done.demoMessage} />
         </Card>
       )}
-    </div>
+    </PublicPage>
   );
 }
 
 function Page() {
   const { slug } = useParams<{ slug: string }>();
   const q = usePublicPractice(slug);
-  if (q.isPending) return <div className="mx-auto max-w-3xl px-4 py-12"><LoadingState /></div>;
-  if (q.isError) return <div className="mx-auto max-w-3xl px-4 py-12"><ErrorState error={q.error} retry={() => q.refetch()} /></div>;
+  if (q.isPending) return <PublicState><LoadingState /></PublicState>;
+  if (q.isError) return <PublicState><ErrorState error={q.error} retry={() => q.refetch()} /></PublicState>;
   return <Wizard info={q.data} slug={slug} />;
 }
 

@@ -93,7 +93,7 @@ function TypeDialog({ type, onClose }: { type: AppointmentType | null; onClose: 
       {tab === 'quotas' && type && (
         <div>
           <p className="mb-3 text-sm text-muted">{t('quotasLead')}</p>
-          <ul className="mb-4 divide-y divide-line rounded-lg border border-line">
+          <ul className="mb-4 divide-y divide-line rounded-2xl bg-surface">
             {type.quotas.length === 0 && <li className="px-4 py-3 text-sm text-muted">{t('noQuotas')}</li>}
             {type.quotas.map((q) => (
               <li key={q.id} className="flex items-center justify-between px-4 py-2 text-sm">
@@ -125,7 +125,7 @@ export function TypesSettings() {
       {q.isPending ? <div className="p-4"><LoadingState /></div> : (
         <ul className="divide-y divide-line">
           {q.data?.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="h-8 w-1 rounded-full" style={{ background: x.color }} aria-hidden />
                 <div className="min-w-0">

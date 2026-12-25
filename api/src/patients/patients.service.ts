@@ -44,9 +44,10 @@ export class PatientsService {
         .select({
           id: s.patients.id, patientNumber: s.patients.patientNumber, firstName: s.patients.firstName, lastName: s.patients.lastName,
           birthDate: s.patients.birthDate, insuranceType: s.patients.insuranceType, lastVisitAt: s.patients.lastVisitAt,
-          email: sql<string | null>`(select value from patient_contacts c where c.patient_id = ${s.patients.id} and c.kind = 'email' limit 1)`,
-          mobile: sql<string | null>`(select value from patient_contacts c where c.patient_id = ${s.patients.id} and c.kind = 'mobile' limit 1)`,
-          nextAppointment: sql<string | null>`(select min(starts_at) from appointments a where a.patient_id = ${s.patients.id} and a.starts_at > now() and a.status in ('pending','confirmed'))`,
+          // Written out as patients.id: in a query on one table Drizzle leaves the table name off, and "id" alone would mean the inner table.
+          email: sql<string | null>`(select value from patient_contacts c where c.patient_id = patients.id and c.kind = 'email' limit 1)`,
+          mobile: sql<string | null>`(select value from patient_contacts c where c.patient_id = patients.id and c.kind = 'mobile' limit 1)`,
+          nextAppointment: sql<string | null>`(select min(starts_at) from appointments a where a.patient_id = patients.id and a.starts_at > now() and a.status in ('pending','confirmed'))`,
         })
         .from(s.patients)
         .where(where)

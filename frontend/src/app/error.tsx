@@ -1,16 +1,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Button, cx } from '@/components/ui';
+import { BIG, WIDTH } from '@/lib/layout';
 
 export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
   const t = useTranslations('common');
   return (
-    <main id="main" role="alert" className="grid min-h-[70vh] place-items-center px-4 text-center">
-      <div>
-        <h1 className="text-2xl font-semibold">{t('errorTitle')}</h1>
-        <p className="mt-2 text-muted">{t('crashText')}</p>
-        <button onClick={reset} className="mt-6 rounded-lg bg-brand-600 px-4 py-2 font-medium text-white">{t('retry')}</button>
-      </div>
+    <main id="main" role="alert" className={cx(WIDTH, 'grid min-h-[70vh] content-center justify-items-start')}>
+      <h1 className={BIG}>{t('errorTitle')}</h1>
+      <p className="mt-4 text-lg text-muted">{t('crashText')}</p>
+      <Button size="lg" onClick={reset} className="mt-8">{t('retry')}</Button>
     </main>
   );
 }

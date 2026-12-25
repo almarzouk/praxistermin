@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRightLeft, Plus, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { AbsenceTracks } from '@/components/tracks';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Input, LoadingState, Modal, PageHeader, Select, Table, Td, Textarea, Th } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addDays, berlinISO, fmt, today } from '@/lib/format';
@@ -39,7 +40,7 @@ function CreateDialog({ open, onClose }: { open: boolean; onClose: () => void })
         <Alert tone="warning" title={t('affectedTitle')}>{t('affectedText', { n: affected })}</Alert>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('doctor')} required className="sm:col-span-2">{(p) => <Select {...p} value={v.practitionerId} onChange={(e) => setV({ ...v, practitionerId: e.target.value })}><option value="">—</option>{docs.data?.map((d) => <option key={d.id} value={d.id}>{drName(d)}</option>)}</Select>}</Field>
+          <Field label={t('doctor')} required className="sm:col-span-2">{(p) => <Select {...p} value={v.practitionerId} onChange={(e) => setV({ ...v, practitionerId: e.target.value })}><option value="">–</option>{docs.data?.map((d) => <option key={d.id} value={d.id}>{drName(d)}</option>)}</Select>}</Field>
           <Field label={t('from')} required>{(p) => <Input {...p} type="date" value={v.from} onChange={(e) => setV({ ...v, from: e.target.value })} />}</Field>
           <Field label={t('to')} required error={v.to < v.from ? t('periodInvalid') : undefined}>{(p) => <Input {...p} type="date" value={v.to} onChange={(e) => setV({ ...v, to: e.target.value })} />}</Field>
           <Field label={t('reason')} className="sm:col-span-2">{(p) => <Select {...p} value={v.reason} onChange={(e) => setV({ ...v, reason: e.target.value })}>{(['urlaub', 'krank', 'fortbildung', 'sonstiges'] as const).map((r) => <option key={r} value={r}>{t(`r.${r}`)}</option>)}</Select>}</Field>
@@ -81,6 +82,7 @@ export default function AbsencesPage() {
   const t = useTranslations('absences');
   const locale = useLocale();
   const me = useMe();
+  const docs = usePractitioners();
   const [open, setOpen] = useState(false);
   const [moving, setMoving] = useState<Absence | null>(null);
   const q = useQuery({ queryKey: ['absences'], queryFn: () => api<Absence[]>('/absences', { query: { from: berlinISO(addDays(today(), -30), '00:00') } }) });
@@ -89,6 +91,7 @@ export default function AbsencesPage() {
   return (
     <>
       <PageHeader title={t('title')} description={t('lead')} actions={writable && <Button onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden />{t('add')}</Button>} />
+      {q.data && docs.data && <div className="mt-2 mb-9"><AbsenceTracks items={q.data} doctors={docs.data.filter((d) => d.isActive || q.data.some((a) => a.practitionerId === d.id))} /></div>}
       <Card>
         {q.isPending && <div className="p-4"><LoadingState /></div>}
         {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}

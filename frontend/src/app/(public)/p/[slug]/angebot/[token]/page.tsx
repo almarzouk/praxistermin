@@ -5,6 +5,8 @@ import { Hourglass } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { DemoMailbox } from '@/components/demo-mailbox';
+import { PublicPage, PublicState } from '@/components/public-page';
+import { DayStrip } from '@/components/tracks';
 import { Alert, Button, Card, ErrorState, LinkButton, LoadingState, useProblemMessage } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmt } from '@/lib/format';
@@ -27,19 +29,18 @@ export default function OfferPage() {
   const m = useMutation({
     mutationFn: () => api<{ startsAt: string; manageToken: string; demoMessage?: DemoMessage }>(`/public/practices/${slug}/waitlist-offers/${token}/accept`, { method: 'POST' }),
   });
-  if (q.isPending) return <div className="mx-auto max-w-xl px-4 py-12"><LoadingState /></div>;
-  if (q.isError) return <div className="mx-auto max-w-xl px-4 py-12"><ErrorState error={q.error} /></div>;
+  if (q.isPending) return <PublicState><LoadingState /></PublicState>;
+  if (q.isError) return <PublicState><ErrorState error={q.error} /></PublicState>;
   const o = q.data;
   return (
-    <div className="mx-auto max-w-xl px-4 py-14">
-      <Card className="p-8">
-        <p className="text-sm font-medium text-brand-700">{o.practice}</p>
-        <h1 className="mt-1 text-2xl font-semibold">{m.isSuccess ? t('acceptedTitle') : t('title')}</h1>
-        <p className="mt-4 text-lg font-semibold">{fmt.dateLong(o.startsAt, locale)}, {fmt.time(o.startsAt)}</p>
-        <p className="text-sm text-muted">{locale === 'en' ? o.appointmentType.nameEn : o.appointmentType.name} · {o.practitioner}</p>
+    <PublicPage practice={{ name: o.practice, href: `/p/${slug}` }} title={m.isSuccess ? t('acceptedTitle') : t('title')}>
+      <Card className="p-6 sm:p-9">
+        <p className="text-3xl leading-tight font-bold tracking-[-0.035em]">{fmt.dayName(o.startsAt, locale)}, {fmt.time(o.startsAt)}</p>
+        <p className="mt-1.5 mb-6 text-[1.0625rem] text-muted">{locale === 'en' ? o.appointmentType.nameEn : o.appointmentType.name}, {o.practitioner}</p>
+        <DayStrip startsAt={o.startsAt} endsAt={new Date(Date.parse(o.startsAt) + o.appointmentType.durationMinutes * 60_000).toISOString()} />
         {!m.isSuccess && (
           <>
-            <p className="mt-4 inline-flex items-center gap-2 text-sm text-warning"><Hourglass className="size-4" aria-hidden />{t('expires', { date: fmt.dateTime(o.expiresAt, locale) })}</p>
+            <p className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#ffe9ad] px-4 py-2 text-[0.9375rem] font-semibold text-[#5a3b00]"><Hourglass className="size-4" aria-hidden />{t('expires', { date: fmt.dateTime(o.expiresAt, locale) })}</p>
             {m.isError && <div className="mt-4"><Alert tone="danger">{msg(m.error)}</Alert></div>}
             <Button size="lg" className="mt-6 w-full" onClick={() => m.mutate()} loading={m.isPending}>{t('accept')}</Button>
           </>
@@ -51,6 +52,6 @@ export default function OfferPage() {
           </>
         )}
       </Card>
-    </div>
+    </PublicPage>
   );
 }

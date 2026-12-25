@@ -50,3 +50,33 @@ test('admin sees reports and the audit log records the patient view', async ({ p
   await page.getByRole('tab', { name: 'Protokoll' }).click();
   await expect(page.getByRole('cell', { name: 'patient.viewed' }).first()).toBeVisible();
 });
+
+test('reports can be recalculated and show the real share of missed appointments', async ({ page }) => {
+  await login(page, 'verwaltung@praxis-lindenhof.example', STAFF_PASSWORD);
+  const answer = page.waitForResponse((r) => r.url().includes('/reports/no-shows'));
+  await page.goto('/app/berichte');
+  const { byWeekday } = (await (await answer).json()) as { byWeekday: { finished: number; noShows: number }[] };
+  // "finished" already contains the missed appointments.
+  const day = byWeekday.find((d) => d.finished > 0)!;
+  const share = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 1 }).format(day.noShows / day.finished);
+  const row = page.getByRole('listitem').filter({ hasText: `${day.noShows} von ${day.finished}` }).first();
+  await expect(row).toContainText(share);
+
+  await page.getByRole('button', { name: 'Neu berechnen' }).click();
+  await expect(page.getByText('Kennzahlen aktualisiert.')).toBeVisible();
+});
+
+test('the practice day on the start page can be moved through and opened', async ({ page }) => {
+  await login(page, 'julia.meyer@praxis-lindenhof.example', STAFF_PASSWORD);
+  const hand = page.getByRole('slider', { name: 'Uhrzeit' });
+  await hand.focus();
+  await page.keyboard.press('End');
+  await expect(hand).toHaveText('19:00');
+  await page.keyboard.press('Home');
+  await expect(hand).toHaveText('07:00');
+
+  await page.getByRole('button', { name: 'Terminart', exact: true }).click();
+  await expect(page).toHaveURL(/farbe=type/);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Terminart', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});

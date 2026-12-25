@@ -24,3 +24,28 @@ test('no serious WCAG violations in the staff area', async ({ page }) => {
     await check(page);
   }
 });
+
+test('no serious WCAG violations on the other pages of the staff area', async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page, 'demo.verwaltung@praxis-lindenhof.example', DEMO_PASSWORD);
+  for (const path of ['/app/warteliste', '/app/abwesenheiten', '/app/kommunikation', '/app/recall', '/app/termine/neu', '/app/praxis', '/app/verwaltung', '/app/konto']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    await check(page);
+  }
+  await page.goto('/app/patienten');
+  await page.locator('tbody a').first().click();
+  await expect(page.getByRole('heading', { name: 'Stammdaten' })).toBeVisible();
+  await check(page);
+});
+
+test('doctors on a phone: no serious WCAG violations and nothing wider than the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'demo.arzt@praxis-lindenhof.example', DEMO_PASSWORD);
+  for (const path of ['/app', '/app/mein-tag', '/app/kalender']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    await check(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});

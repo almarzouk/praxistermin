@@ -61,7 +61,7 @@ export function DoctorsSettings() {
       {q.isPending ? <div className="p-4"><LoadingState /></div> : (
         <ul className="divide-y divide-line">
           {q.data?.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
               <div className="flex items-center gap-3">
                 <span className="size-3 rounded-full" style={{ background: d.color }} aria-hidden />
                 <div><p className="font-medium">{drName(d)}</p><p className="text-sm text-muted">{d.specialty}</p></div>

@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { DemoMailbox } from '@/components/demo-mailbox';
 import { SlotPicker } from '@/components/slot-picker';
+import { PublicPage, PublicState } from '@/components/public-page';
+import { DayStrip } from '@/components/tracks';
 import { Alert, Button, Card, CardHeader, Checkbox, ConfirmDialog, ErrorState, Field, Input, LoadingState, Modal, StatusBadge, Textarea, useProblemMessage, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmt } from '@/lib/format';
@@ -71,48 +73,43 @@ export default function ManagePage() {
     onSuccess: () => refresh(),
   });
 
-  if (q.isPending) return <div className="mx-auto max-w-3xl px-4 py-12"><LoadingState /></div>;
-  if (q.isError) return <div className="mx-auto max-w-3xl px-4 py-12"><ErrorState error={q.error} retry={() => q.refetch()} /></div>;
+  if (q.isPending) return <PublicState><LoadingState /></PublicState>;
+  if (q.isError) return <PublicState><ErrorState error={q.error} retry={() => q.refetch()} /></PublicState>;
   const v = q.data;
   const has = (purpose: string, channel: string) => v.consents.some((c) => c.purpose === purpose && c.channel === channel);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <p className="text-sm font-medium text-brand-700">{v.practice.name}</p>
-      <div className="mt-1 mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-        <StatusBadge status={v.status} />
-      </div>
-
-      <Card className="p-6">
-        <dl className="grid gap-4 sm:grid-cols-2">
+    <PublicPage practice={{ name: v.practice.name, href: `/p/${slug}` }} title={t('title')} aside={<p className="mt-5"><StatusBadge status={v.status} /></p>}>
+      <Card className="p-6 sm:p-9">
+        <DayStrip startsAt={v.startsAt} endsAt={v.endsAt} />
+        <dl className="mt-8 grid gap-x-6 gap-y-6 sm:grid-cols-2">
           <div className="flex gap-3">
             <CalendarClock className="mt-0.5 size-5 text-brand-600" aria-hidden />
             <div>
-              <dt className="text-xs text-muted">{t('when')}</dt>
-              <dd className="font-semibold">{fmt.dateLong(v.startsAt, locale)}</dd>
-              <dd className="text-sm">{fmt.time(v.startsAt)} – {fmt.time(v.endsAt)}</dd>
+              <dt className="text-sm text-muted">{t('when')}</dt>
+              <dd className="text-lg leading-tight font-bold tracking-[-0.02em]">{fmt.dateLong(v.startsAt, locale)}</dd>
+              <dd className="mt-0.5 text-[0.9375rem]">{fmt.time(v.startsAt)} – {fmt.time(v.endsAt)}</dd>
             </div>
           </div>
           <div className="flex gap-3">
             <Stethoscope className="mt-0.5 size-5 text-brand-600" aria-hidden />
             <div>
-              <dt className="text-xs text-muted">{t('what')}</dt>
-              <dd className="font-semibold">{locale === 'en' ? v.appointmentType.nameEn : v.appointmentType.name}</dd>
-              <dd className="text-sm">{v.practitioner.name}</dd>
+              <dt className="text-sm text-muted">{t('what')}</dt>
+              <dd className="text-lg leading-tight font-bold tracking-[-0.02em]">{locale === 'en' ? v.appointmentType.nameEn : v.appointmentType.name}</dd>
+              <dd className="mt-0.5 text-[0.9375rem]">{v.practitioner.name}</dd>
             </div>
           </div>
           <div className="flex gap-3">
             <MapPin className="mt-0.5 size-5 text-brand-600" aria-hidden />
             <div>
-              <dt className="text-xs text-muted">{t('where')}</dt>
-              <dd className="font-semibold">{v.location.name}</dd>
-              <dd className="text-sm">{v.location.street}, {v.location.zip} {v.location.city}</dd>
+              <dt className="text-sm text-muted">{t('where')}</dt>
+              <dd className="text-lg leading-tight font-bold tracking-[-0.02em]">{v.location.name}</dd>
+              <dd className="mt-0.5 text-[0.9375rem]">{v.location.street}, {v.location.zip} {v.location.city}</dd>
             </div>
           </div>
         </dl>
-        <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
-          <a href={`/api/v1${base}/calendar.ics`} className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-medium hover:bg-surface">
+        <div className="mt-8 flex flex-wrap gap-2">
+          <a href={`/api/v1${base}/calendar.ics`} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-brand-600">
             <CalendarPlus className="size-4" aria-hidden />
             {t('addToCalendar')}
           </a>
@@ -128,17 +125,17 @@ export default function ManagePage() {
       {(v.canCheckIn || v.queue) && (
         <Card className="mt-6">
           <CardHeader title={t('checkInTitle')} description={t('checkInLead')} />
-          <div className="p-5">
+          <div className="px-6 pb-6">
             {v.queue ? (
-              <div className="text-center">
-                <p className="text-sm text-muted">{t('yourNumber')}</p>
-                <p className="tabular text-6xl font-bold text-brand-700">{v.queue.callNumber}</p>
-                <p className="mt-2 text-sm">{t(`queue.${v.queue.status}` as 'queue.waiting')}</p>
+              <div className="rounded-3xl bg-brand-300 px-6 py-7 text-center">
+                <p className="font-semibold">{t('yourNumber')}</p>
+                <p className="tabular text-8xl leading-none font-bold tracking-[-0.05em]">{v.queue.callNumber}</p>
+                <p className="mt-3 font-semibold">{t(`queue.${v.queue.status}` as 'queue.waiting')}</p>
               </div>
             ) : (
               <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); checkIn.mutate(); }}>
                 <Field label={t('code')} hint={t('codeHint')} error={checkIn.isError ? msg(checkIn.error) : undefined} className="w-56">
-                  {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} className="uppercase tracking-widest" autoComplete="off" />}
+                  {(p) => <Input {...p} value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} className="font-bold tracking-widest uppercase" autoComplete="off" />}
                 </Field>
                 <Button type="submit" loading={checkIn.isPending} disabled={code.trim().length !== 6}>{t('checkIn')}</Button>
               </form>
@@ -149,7 +146,7 @@ export default function ManagePage() {
 
       <Card className="mt-6">
         <CardHeader title={t('consentsTitle')} description={t('consentsLead')} />
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 px-6 pb-6">
           {([['reminder', 'email'], ['reminder', 'sms'], ['recall', 'email']] as const).map(([p, c]) => (
             <Checkbox
               key={p + c}
@@ -184,6 +181,6 @@ export default function ManagePage() {
         {move.isError && <div className="mb-3"><Alert tone="danger">{msg(move.error)}</Alert></div>}
         <SlotPicker queryKey={['manage-slots', token]} fetchSlots={(from, to) => api<Slot[]>(`${base}/slots`, { query: { from, to } })} value={slot} onChange={setSlot} />
       </Modal>
-    </div>
+    </PublicPage>
   );
 }

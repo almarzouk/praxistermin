@@ -1,47 +1,119 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/hanken-grotesk';
+@import '../components/viz/viz.css';
+@import '../components/day/day.css';
+@import '../components/landing/landing.css';
 
-/* One design system for every screen: colours, radii and spacing live here only. */
+/*
+ * One design system for every screen: a bright practice in aqua daylight, petrol ink,
+ * and one shape for everything that has a duration or can be pressed: the capsule.
+ * Colours, radii and type live here only.
+ */
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #eef7f6;
-  --color-brand-100: #d5ece9;
-  --color-brand-200: #acd8d3;
-  --color-brand-500: #138a7e;
-  --color-brand-600: #0f766c; /* 5.3:1 on white, AA for text */
-  --color-brand-700: #0c5f57;
-  --color-brand-800: #0a4a44;
-  --color-ink: #0f1f2e;
-  --color-muted: #52606d; /* 6.4:1 on white */
-  --color-line: #dde3e8;
-  --color-surface: #f6f8fa;
-  --color-danger: #b42318;
-  --color-warning: #a15c07;
-  --color-success: #067647;
-  --radius-card: 0.875rem;
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #052f36; /* deep petrol */
+  --color-muted: #3c5f64; /* 7:1 on white, 5.3:1 on daylight */
+  --color-line: #d5e8e4;
+  --color-field: #6c9794; /* outline of inputs, 3.2:1 on white */
+  --color-surface: #eff8f6; /* quiet fields inside white panels */
+  --color-daylight: #b9ebe2;
+
+  --color-brand-50: #e6f6f3;
+  --color-brand-100: #d0f0ea;
+  --color-brand-200: #a9e4da;
+  --color-brand-300: #6fd3c5;
+  --color-brand-500: #0f9b8e;
+  --color-brand-600: #00706b; /* 6:1 on white, 4.5:1 on daylight */
+  --color-brand-700: #00625f;
+  --color-brand-800: #054a50;
+
+  --color-sun: #ffc94d; /* waiting for a while */
+  --color-coral: #ff7a66; /* waiting too long, did not come */
+  --color-danger: #b3261e;
+  --color-warning: #8a5200;
+  --color-success: #0b6b4f;
+
+  /* Neutrals carry a little petrol, so nothing looks like office grey. */
+  --color-slate-50: #f4faf9;
+  --color-slate-100: #e6f3f0;
+  --color-slate-200: #cfe3df;
+  --color-slate-300: #a6c5c0;
+  --color-slate-400: #587b7e;
+  --color-slate-500: #4a6b6f;
+  --color-slate-600: #3c5f64;
+  --color-slate-700: #274a50;
+  --color-slate-800: #0d3b42;
+  --color-slate-900: #052f36;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.375rem;
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2.25rem;
+  --radius-card: 1.75rem;
+  --shadow-float: 0 10px 30px -12px rgb(5 47 54 / 0.35);
+}
+
+:root {
+  --viz-surface: #fff;
+  --viz-ink: var(--color-ink);
+  --viz-muted: var(--color-muted);
+  --viz-quiet: #9dbfba;
+  --viz-line: #dcebe8;
+  --viz-hover: #e6f5f1;
+  --viz-1: #0a8f86;
+  --viz-2: #e8623f;
+  --viz-3: #3a6fd8;
+  --viz-4: #d99a00;
+  --viz-5: #8a4fc7;
+  --viz-6: #c23b78;
+  --viz-heat-1: #dff5f0;
+  --viz-heat-2: #62cdbf;
+  --viz-heat-3: #04585c;
+  --viz-good: var(--color-success);
+  --viz-warn: var(--color-warning);
+  --viz-bad: var(--color-danger);
+  --viz-tip: var(--color-ink);
+  --viz-tip-ink: #fff;
+  --viz-radius: var(--radius-card);
+  --viz-pad: 24px;
+  --viz-edge: 0;
+  --viz-on: var(--color-ink);
+  --viz-on-ink: #fff;
 }
 
 html {
   color: var(--color-ink);
-  background: var(--color-surface);
+  background: #e9f7f4;
   -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
 }
 
+/* Daylight falls in from the top of every page. */
 body {
   font-family: var(--font-sans);
-  font-feature-settings: 'cv11', 'ss01';
+  background: linear-gradient(180deg, var(--color-daylight) 0, #d3f2ec 420px, #e9f7f4 980px) no-repeat;
 }
+
+h1, h2, h3 { text-wrap: balance; }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7). */
 :focus-visible {
   outline: 3px solid var(--color-brand-500);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 8px;
 }
+.on-ink :focus-visible { outline-color: var(--color-sun); }
+
+button:not(:disabled), [role='button'], summary, label:has(input[type='checkbox'], input[type='radio']) { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -55,9 +127,50 @@ body {
 .skip-link:focus {
   left: 0.5rem;
   background: white;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+  padding: 0.75rem 1.25rem;
+  border-radius: 99px;
+  box-shadow: var(--shadow-float);
 }
 
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Native select with our own chevron, so it matches the capsule inputs in every browser. */
+.select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%23052f36' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+}
+
+/* A switch you push: the round end of the capsule travels to the other side while you are being signed in. */
+.push {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: 8px 22px 8px 76px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--color-ink);
+  text-align: start;
+  transition: padding 0.45s cubic-bezier(0.3, 0.9, 0.3, 1), background-color 0.2s;
+}
+.push-knob {
+  position: absolute;
+  inset-block: 7px;
+  left: 7px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--color-ink);
+  color: #fff;
+  transition: left 0.55s cubic-bezier(0.3, 0.9, 0.3, 1), background-color 0.2s;
+}
+.push:hover:not(:disabled) .push-knob { left: 15px; background: var(--color-brand-600); }
+.push[aria-busy='true'] { padding: 8px 76px 8px 24px; }
+.push[aria-busy='true'] .push-knob { left: calc(100% - 61px); background: var(--color-brand-600); }
+
+@keyframes breathe { 50% { opacity: 0.45; } }
+.breathe { animation: breathe 1.8s ease-in-out infinite; }

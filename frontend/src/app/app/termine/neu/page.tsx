@@ -54,7 +54,7 @@ function NewAppointment() {
       <PageHeader title={t('title')} back={{ href: '/app/kalender', label: t('back') }} />
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
-          <Card className="space-y-4 p-5">
+          <Card className="space-y-4 p-6">
             <PatientPicker value={patient} onChange={setPatient} />
             {!patient && <p className="text-sm text-muted">{t('newPatientHint')} <LinkButton href="/app/patienten/neu" variant="ghost" size="sm">{t('newPatient')}</LinkButton></p>}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -78,8 +78,8 @@ function NewAppointment() {
             {insuranceMismatch && <Alert tone="warning">{t('insuranceMismatch')}</Alert>}
           </Card>
           {type && (
-            <Card className="p-5">
-              <h2 className="mb-4 font-semibold">{t('slot')}</h2>
+            <Card className="p-6">
+              <h2 className="mb-5 text-lg font-bold tracking-tight">{t('slot')}</h2>
               <SlotPicker
                 queryKey={['staff-slots', typeId, doctor]}
                 fetchSlots={(from, to) => api<Slot[]>('/slots', { query: { appointmentTypeId: typeId, from, to, practitionerId: doctor || undefined } })}
@@ -91,12 +91,12 @@ function NewAppointment() {
             </Card>
           )}
         </div>
-        <Card className="h-fit space-y-4 p-5 lg:sticky lg:top-24">
-          <h2 className="font-semibold">{t('summary')}</h2>
-          <dl className="space-y-2 text-sm">
-            <div><dt className="text-muted">{t('patient')}</dt><dd className="font-medium">{patient?.name ?? '—'}</dd></div>
-            <div><dt className="text-muted">{t('type')}</dt><dd className="font-medium">{type ? (locale === 'en' ? type.nameEn : type.name) : '—'}</dd></div>
-            <div><dt className="text-muted">{t('when')}</dt><dd className="font-medium">{slot ? `${fmt.dateShort(slot.start, locale)}, ${fmt.time(slot.start)} · ${names[slot.practitionerId]}` : '—'}</dd></div>
+        <Card className="h-fit space-y-4 p-6 lg:sticky lg:top-24">
+          <h2 className="text-lg font-bold tracking-tight">{t('summary')}</h2>
+          <dl className="space-y-3 text-sm">
+            <div><dt className="text-muted">{t('patient')}</dt><dd className="text-[1.0625rem] leading-snug font-semibold">{patient?.name ?? '–'}</dd></div>
+            <div><dt className="text-muted">{t('type')}</dt><dd className="text-[1.0625rem] leading-snug font-semibold">{type ? (locale === 'en' ? type.nameEn : type.name) : '–'}</dd></div>
+            <div><dt className="text-muted">{t('when')}</dt><dd className="text-[1.0625rem] leading-snug font-semibold">{slot ? `${fmt.dateShort(slot.start, locale)}, ${fmt.time(slot.start)} · ${names[slot.practitionerId]}` : '–'}</dd></div>
           </dl>
           <Field label={t('source')}>
             {(p) => (
@@ -115,7 +115,7 @@ function NewAppointment() {
               <Field label={t('seriesTitle')} className="col-span-2">{(p) => <Input {...p} value={title} placeholder={type?.name} onChange={(e) => setTitle(e.target.value)} />}</Field>
             </div>
           )}
-          <Button className="w-full" disabled={!ready} loading={create.isPending} onClick={() => create.mutate()}>
+          <Button size="lg" className="w-full" disabled={!ready} loading={create.isPending} onClick={() => create.mutate()}>
             {series ? t('createSeries', { n: count }) : t('create')}
           </Button>
         </Card>

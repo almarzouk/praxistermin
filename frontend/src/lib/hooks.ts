@@ -14,6 +14,9 @@ export const useLocations = () => useQuery({ queryKey: ['locations'], queryFn: (
 
 export const drName = (d?: { title: string; firstName: string; lastName: string }) => (d ? `${d.title} ${d.firstName} ${d.lastName}`.trim() : '');
 
+/** "Dr. Lindner" for lanes and charts, the full name for people without a title. */
+export const drShort = (d: { title: string; firstName: string; lastName: string }) => (d.title ? `${d.title.replace(' med.', '')} ${d.lastName}` : `${d.firstName} ${d.lastName}`);
+
 /** Mutation with the usual toast on success and a translated problem on error. */
 export function useAction<TVars = void, TRes = unknown>(fn: (v: TVars) => Promise<TRes>, opts: { success?: string; invalidate?: unknown[][]; onSuccess?: (r: TRes, v: TVars) => void } = {}) {
   const qc = useQueryClient();

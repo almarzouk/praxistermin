@@ -36,7 +36,7 @@ export function PatientPicker({ value, onChange }: { value: PickedPatient | null
 
   if (value) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-brand-500 bg-brand-50 px-3 py-2">
+      <div className="flex min-h-13 items-center justify-between rounded-3xl bg-brand-100 py-1.5 pr-2 pl-5">
         <div>
           <p className="font-medium">{value.name}</p>
           <p className="text-xs text-muted">{t('born', { date: fmt.birth(value.birthDate) })}</p>
@@ -48,9 +48,9 @@ export function PatientPicker({ value, onChange }: { value: PickedPatient | null
   const open = debounced.length >= 2 && term.length >= 2;
   return (
     <div className="relative">
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{t('label')}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{t('label')}</label>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Search className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <Input
           id={id}
           role="combobox"
@@ -58,7 +58,7 @@ export function PatientPicker({ value, onChange }: { value: PickedPatient | null
           aria-controls={`${id}-list`}
           aria-activedescendant={open && items[active] ? `${id}-${items[active].id}` : undefined}
           aria-autocomplete="list"
-          className="pl-9"
+          className="pl-11"
           placeholder={t('placeholder')}
           value={term}
           onChange={(e) => { setTerm(e.target.value); setActive(0); }}
@@ -70,7 +70,7 @@ export function PatientPicker({ value, onChange }: { value: PickedPatient | null
         />
       </div>
       {open && (
-        <ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-white shadow-lg">
+        <ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-2xl bg-white p-1.5 shadow-float">
           {q.isFetching && items.length === 0 && <li className="px-3 py-2 text-sm text-muted">{t('searching')}</li>}
           {!q.isFetching && items.length === 0 && <li className="px-3 py-2 text-sm text-muted">{t('none')}</li>}
           {items.map((p, i) => (
@@ -80,7 +80,7 @@ export function PatientPicker({ value, onChange }: { value: PickedPatient | null
               role="option"
               aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(p); }}
-              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-brand-50' : ''}`}
+              className={`cursor-pointer rounded-full px-4 py-2.5 text-[0.9375rem] ${i === active ? 'bg-brand-100' : ''}`}
             >
               <span className="font-medium">{p.lastName}, {p.firstName}</span>
               <span className="ml-2 text-muted">{fmt.birth(p.birthDate)} · {p.patientNumber}</span>

@@ -109,6 +109,60 @@ describe('permissions and isolation', () => {
   });
 });
 
+describe('start page', () => {
+  const today = DateTime.now().setZone('Europe/Berlin');
+  const range = { from: today.minus({ days: 9 }).toISODate()!, to: today.toISODate()! };
+
+  it('counts like the calendar and keeps practices apart', async () => {
+    const mfa = await login('julia.meyer@praxis-lindenhof.example');
+    const ortho = await login('sarah.koch@ortho-nordstadt.example');
+    const series = await mfa.get('/api/v1/dashboard/series').query(range).expect(200);
+    const cal = await mfa.get('/api/v1/calendar').query(range).expect(200);
+    const sum = (rows: { appointments: number }[]) => rows.reduce((a, b) => a + b.appointments, 0);
+    expect(sum(series.body.days)).toBe(cal.body.appointments.length);
+    expect(sum(series.body.types)).toBe(cal.body.appointments.length);
+    expect(sum(series.body.hours)).toBe(cal.body.appointments.length);
+
+    const other = await ortho.get('/api/v1/dashboard/series').query(range).expect(200);
+    const own = new Set(series.body.days.map((d: { practitionerId: string }) => d.practitionerId));
+    expect(other.body.days.some((d: { practitionerId: string }) => own.has(d.practitionerId))).toBe(false);
+    // A foreign doctor id simply finds nothing.
+    const foreign = await mfa.get('/api/v1/dashboard/series').query({ ...range, practitionerId: other.body.days[0].practitionerId }).expect(200);
+    expect(foreign.body.days).toEqual([]);
+  });
+
+  it('shows one day with waiting room times and the neighbouring practice days', async () => {
+    const mfa = await login('julia.meyer@praxis-lindenhof.example');
+    const series = await mfa.get('/api/v1/dashboard/series').query(range).expect(200);
+    const date = series.body.days.find((d: { done: number }) => d.done > 0).date as string;
+    const day = await mfa.get('/api/v1/dashboard/day').query({ date }).expect(200);
+    const cal = await mfa.get('/api/v1/calendar').query({ from: date, to: date }).expect(200);
+    expect(day.body.appointments.map((a: { id: string }) => a.id).sort()).toEqual(cal.body.appointments.map((a: { id: string }) => a.id).sort());
+    expect(day.body.hours.length).toBeGreaterThan(0);
+    expect(day.body.next > date).toBe(true);
+    const done = day.body.appointments.find((a: { status: string }) => a.status === 'done');
+    expect(done.arrivedAt < done.calledAt).toBe(true);
+  });
+
+  it('gives doctors their own figures only and refuses strangers and bad ranges', async () => {
+    const doc = await login('a.lindner@praxis-lindenhof.example');
+    const mine = (await doc.get('/api/v1/me').expect(200)).body.practitionerId;
+    const mfa = await login('julia.meyer@praxis-lindenhof.example');
+    const all = await mfa.get('/api/v1/dashboard/series').query(range).expect(200);
+    const colleague = all.body.days.find((d: { practitionerId: string }) => d.practitionerId !== mine).practitionerId;
+    const series = await doc.get('/api/v1/dashboard/series').query({ ...range, practitionerId: colleague }).expect(200);
+    const day = await doc.get('/api/v1/dashboard/day').query({ date: series.body.days.find((d: { appointments: number }) => d.appointments > 0).date }).expect(200);
+    for (const rows of [series.body.days, series.body.types, series.body.hours, day.body.appointments, day.body.hours])
+      expect(rows.length > 0 && rows.every((r: { practitionerId: string }) => r.practitionerId === mine)).toBe(true);
+    expect((await request(server).get('/api/v1/dashboard/series').query(range)).status).toBe(401);
+    expect((await request(server).get('/api/v1/dashboard/day').query({ date: range.to })).status).toBe(401);
+    expect((await doc.get('/api/v1/dashboard/series').query({ from: range.to, to: range.from })).status).toBe(422);
+    expect((await doc.get('/api/v1/dashboard/series').query({ from: '2025-01-01', to: '2026-01-01' })).status).toBe(422);
+    expect((await doc.get('/api/v1/dashboard/day').query({ date: '2026-02-31' })).status).toBe(422);
+    for (const path of ['dashboard/series', 'calendar']) expect((await doc.get(`/api/v1/${path}`).query({ from: '2026-02-31', to: '2026-03-02' })).status).toBe(422);
+  });
+});
+
 describe('online booking', () => {
   it('lets exactly one of two simultaneous bookings for the same slot succeed', async () => {
     const { type, slot } = await firstSlot('lindenhof', 'Impfung');
@@ -163,6 +217,10 @@ describe('reminders and consent', () => {
     const slots = await mfa.get('/api/v1/slots').query({ appointmentTypeId: impf.id, from: tomorrow, to: DateTime.now().plus({ days: 8 }).toISODate() }).expect(200);
     const slot = slots.body[0];
     const appt = await mfa.post('/api/v1/appointments').send({ appointmentTypeId: impf.id, practitionerId: slot.practitionerId, patientId: created.body.id, start: slot.start, source: 'phone' }).expect(201);
+    const list = await mfa.get('/api/v1/patients').query({ q: 'Reminder' }).expect(200);
+    const listed = list.body.items.find((p: { id: string }) => p.id === created.body.id);
+    expect(listed).toMatchObject({ email: 'rita@mail.example', mobile: null });
+    expect(new Date(listed.nextAppointment).getTime()).toBe(new Date(slot.start).getTime());
     await mfa.post(`/api/v1/patients/${created.body.id}/consents`).send({ purpose: 'reminder', channel: 'email', granted: true }).expect(200);
     await mfa.post(`/api/v1/patients/${created.body.id}/consents`).send({ purpose: 'reminder', channel: 'email', granted: false }).expect(200);
     await app.get(RemindersService).scan(new Date(new Date(slot.start).getTime() - 23 * 3600_000));

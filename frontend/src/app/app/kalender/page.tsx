@@ -4,9 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { RoleGate } from '@/components/staff-shell';
-import { Button, Card, cx, ErrorState, Field, Input, LinkButton, LoadingState, Modal, PageHeader, Select, StatusBadge, Tabs } from '@/components/ui';
+import { Button, EmptyState, ErrorState, Field, Input, LinkButton, LoadingState, Modal, PageHeader, Select, StatusBadge, Tabs } from '@/components/ui';
+import { useNow, useUrlState } from '@/components/viz';
 import { api } from '@/lib/api';
 import { addDays, berlinISO, fmt, minutesOfDay, startOfWeek, today } from '@/lib/format';
 import { drName, useAction, usePractitioners } from '@/lib/hooks';
@@ -19,26 +20,29 @@ interface Calendar {
   absences: { id: string; practitionerId: string; startsAt: string; endsAt: string; reason: string }[];
 }
 
-const DAY_START = 7 * 60;
-const DAY_END = 19 * 60;
-const PX_PER_MIN = 1.8;
-const top = (iso: string) => (Math.max(DAY_START, Math.min(DAY_END, minutesOfDay(iso))) - DAY_START) * PX_PER_MIN;
-const height = (a: string, b: string) => Math.max(18, top(b) - top(a));
+const PX_PER_MIN = 2.4;
+/** Shorter visits get one line instead of two. */
+const TWO_LINES = 17;
+const pad = (n: number) => String(n).padStart(2, '0');
 
-function Column({ items, blocks, absent, onBlockClick }: { items: Calendar['appointments']; blocks: Calendar['blocks']; absent?: string; onBlockClick?: () => void }) {
+/** Whole hours around everything that happens, so no screen is wasted on closed hours. */
+function hoursOf(data: Calendar): [number, number] {
+  const starts = [...data.appointments, ...data.blocks].map((x) => minutesOfDay(x.startsAt));
+  const ends = [...data.appointments, ...data.blocks].map((x) => minutesOfDay(x.endsAt));
+  return [Math.floor(Math.min(8 * 60, ...starts.filter((m) => m >= 6 * 60)) / 60) * 60, Math.ceil(Math.max(17 * 60, ...ends.filter((m) => m <= 21 * 60)) / 60) * 60];
+}
+
+function Column({ items, blocks, absent, span: [from, to], now }: { items: Calendar['appointments']; blocks: Calendar['blocks']; absent?: string; span: [number, number]; now: number | null }) {
   const t = useTranslations('calendar');
+  const ts = useTranslations('status');
+  const top = (iso: string) => (Math.max(from, Math.min(to, minutesOfDay(iso))) - from) * PX_PER_MIN;
+  const box = (x: { startsAt: string; endsAt: string }) => ({ top: top(x.startsAt) + 1, height: Math.max(20, top(x.endsAt) - top(x.startsAt)) - 2 });
   return (
-    <div className="relative border-l border-line" style={{ height: (DAY_END - DAY_START) * PX_PER_MIN }}>
-      {Array.from({ length: (DAY_END - DAY_START) / 60 }).map((_, i) => (
-        <div key={i} className="absolute inset-x-0 border-t border-dashed border-slate-100" style={{ top: i * 60 * PX_PER_MIN }} aria-hidden />
-      ))}
-      {absent && (
-        <div className="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9_8px,#fff_8px,#fff_16px)] text-xs font-medium text-muted">
-          {t(`absence.${absent}` as 'absence.urlaub')}
-        </div>
-      )}
+    <div className="cal-track" style={{ height: (to - from) * PX_PER_MIN }}>
+      {Array.from({ length: (to - from) / 60 - 1 }, (_, i) => <i key={i} className="cal-hour" style={{ top: (i + 1) * 60 * PX_PER_MIN }} aria-hidden />)}
+      {absent && <p className="cal-away">{t(`absence.${absent}` as 'absence.urlaub')}</p>}
       {blocks.map((b) => (
-        <div key={b.id} onClick={onBlockClick} className="absolute inset-x-1 flex items-start gap-1 overflow-hidden rounded-md bg-slate-200 px-2 py-1 text-[11px] text-slate-700" style={{ top: top(b.startsAt), height: height(b.startsAt, b.endsAt) }}>
+        <div key={b.id} className="cal-block" style={box(b)}>
           <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
           {b.reason}
         </div>
@@ -47,26 +51,29 @@ function Column({ items, blocks, absent, onBlockClick }: { items: Calendar['appo
         <Link
           key={a.id}
           href={`/app/termine/${a.id}`}
-          className={cx('absolute inset-x-1 overflow-hidden rounded-md border-l-4 bg-white px-2 py-0.5 text-[11px] leading-tight shadow-sm ring-1 ring-line hover:z-10 hover:ring-brand-500', a.status === 'no_show' && 'opacity-60', a.status === 'done' && 'bg-slate-50')}
-          style={{ top: top(a.startsAt), height: height(a.startsAt, a.endsAt), borderLeftColor: a.typeColor }}
-          title={`${fmt.time(a.startsAt)} ${a.patientName} · ${a.typeName}`}
+          className="cal-visit"
+          data-status={a.status}
+          data-short={minutesOfDay(a.endsAt) - minutesOfDay(a.startsAt) < TWO_LINES || undefined}
+          style={{ ...box(a), '--c': a.typeColor } as CSSProperties}
+          title={`${fmt.time(a.startsAt)} ${a.patientName} · ${a.typeName} · ${ts(a.status as 'pending')}`}
         >
-          <span className="tabular font-semibold">{fmt.time(a.startsAt)}</span> <span className="font-medium">{a.patientName}</span>
-          <span className="block truncate text-muted">{a.typeName}</span>
+          <b className="tabular">{fmt.time(a.startsAt)}</b> <span>{a.patientName}</span>
+          <small>{a.typeName}</small>
         </Link>
       ))}
+      {now !== null && now > from && now < to && <i className="cal-now" style={{ top: (now - from) * PX_PER_MIN }} aria-hidden />}
     </div>
   );
 }
 
-function Hours() {
+function Hours({ span: [from, to], now }: { span: [number, number]; now: number | null }) {
   return (
-    <div className="relative w-12 shrink-0" style={{ height: (DAY_END - DAY_START) * PX_PER_MIN }} aria-hidden>
-      {Array.from({ length: (DAY_END - DAY_START) / 60 }).map((_, i) => (
-        <span key={i} className="tabular absolute right-2 -translate-y-1/2 text-[11px] text-muted" style={{ top: i * 60 * PX_PER_MIN }}>
-          {i > 0 && `${String(7 + i).padStart(2, '0')}:00`}
-        </span>
-      ))}
+    <div className="cal-hours" style={{ height: (to - from) * PX_PER_MIN }} aria-hidden>
+      {Array.from({ length: (to - from) / 60 + 1 }, (_, i) => {
+        const m = from + i * 60;
+        return (now === null || Math.abs(now - m) > 9) && <span key={i} style={{ top: i * 60 * PX_PER_MIN }}>{m / 60}</span>;
+      })}
+      {now !== null && now > from && now < to && <b style={{ top: (now - from) * PX_PER_MIN }}>{pad(Math.floor(now / 60))}:{pad(now % 60)}</b>}
     </div>
   );
 }
@@ -99,9 +106,15 @@ function CalendarView() {
   const locale = useLocale();
   const me = useMe();
   const docs = usePractitioners();
-  const [view, setView] = useState<'day' | 'week'>('day');
-  const [date, setDate] = useState(today());
-  const [doctor, setDoctor] = useState<string>(me.data?.role === 'arzt' ? (me.data.practitionerId ?? '') : '');
+  const [view, setView] = useUrlState<'day' | 'week'>('ansicht', 'day', ['day', 'week']);
+  const [dateInUrl, setDateInUrl] = useUrlState<string>('tag', '');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateInUrl) ? dateInUrl : today();
+  const setDate = (d: string) => setDateInUrl(d === today() ? '' : d);
+  const own = me.data?.role === 'arzt';
+  const [picked, setDoctor] = useUrlState<string>('arzt', '');
+  const doctor = own ? (me.data?.practitionerId ?? '') : picked;
+  const clock = useNow(30_000);
+  const now = clock === null ? null : minutesOfDay(new Date(clock).toISOString());
   const [blockOpen, setBlockOpen] = useState(false);
 
   const from = view === 'day' ? date : startOfWeek(date);
@@ -117,6 +130,14 @@ function CalendarView() {
   const doctors = useMemo(() => (docs.data ?? []).filter((d) => d.isActive && (!doctor || d.id === doctor)), [docs.data, doctor]);
   const absentOn = (pid: string, day: string) => q.data?.absences.find((a) => a.practitionerId === pid && fmt.isoDate(a.startsAt) <= day && fmt.isoDate(new Date(new Date(a.endsAt).getTime() - 1)) >= day)?.reason;
   const step = view === 'day' ? 1 : 7;
+  const span = useMemo<[number, number]>(() => (q.data ? hoursOf(q.data) : [480, 1080]), [q.data]);
+  const showsToday = from <= today() && to >= today();
+  const visits = q.data?.appointments ?? [];
+  const blocked = q.data?.blocks ?? [];
+  const columns =
+    view === 'day'
+      ? doctors.map((d) => ({ key: d.id, name: drName(d), color: d.color, items: visits.filter((a) => a.practitionerId === d.id), blocks: blocked.filter((b) => !b.practitionerId || b.practitionerId === d.id), absent: absentOn(d.id, date) }))
+      : Array.from({ length: 6 }, (_, i) => addDays(from, i)).map((day) => ({ key: day, name: '', color: '', items: visits.filter((a) => fmt.isoDate(a.startsAt) === day), blocks: blocked.filter((b) => fmt.isoDate(b.startsAt) === day), absent: absentOn(weekDoctor, day) }));
 
   return (
     <>
@@ -131,93 +152,60 @@ function CalendarView() {
           )
         }
       />
-      <Card className="mb-4 flex flex-wrap items-center gap-3 p-3">
-        <div className="flex items-center gap-1">
-          <Button variant="secondary" size="sm" onClick={() => setDate(addDays(date, -step))} aria-label={t('previous')}><ChevronLeft className="size-4" aria-hidden /></Button>
-          <Button variant="secondary" size="sm" onClick={() => setDate(today())}>{t('today')}</Button>
-          <Button variant="secondary" size="sm" onClick={() => setDate(addDays(date, step))} aria-label={t('next')}><ChevronRight className="size-4" aria-hidden /></Button>
+      <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-3">
+        <div className="flex items-center gap-2">
+          <button type="button" className="round" onClick={() => setDate(addDays(date, -step))} aria-label={t('previous')}><ChevronLeft className="size-5" aria-hidden /></button>
+          <button type="button" className="round" onClick={() => setDate(addDays(date, step))} aria-label={t('next')}><ChevronRight className="size-5" aria-hidden /></button>
         </div>
-        <label className="sr-only" htmlFor="cal-date">{t('date')}</label>
-        <Input id="cal-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-8 w-40" />
-        <p className="text-sm font-semibold" aria-live="polite">{view === 'day' ? fmt.dateLong(date, locale) : `${fmt.date(from, locale)} – ${fmt.date(to, locale)}`}</p>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {me.data?.role !== 'arzt' && (
-            <Select aria-label={t('doctor')} value={doctor} onChange={(e) => setDoctor(e.target.value)} className="h-8 w-60">
-              <option value="">{t('allDoctors')}</option>
+        <h2 className="mr-1 text-xl font-bold tracking-[-0.03em] sm:text-2xl" aria-live="polite">{view === 'day' ? fmt.dayName(date, locale) : `${fmt.dayMonth(from)} – ${fmt.date(to, locale)}`}</h2>
+        {date !== today() && <Button variant="ghost" onClick={() => setDate(today())} className="hover:bg-white">{t('today')}</Button>}
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <label className="sr-only" htmlFor="cal-date">{t('date')}</label>
+          <Input id="cal-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="w-42 border-transparent" />
+          {!own && (
+            <Select aria-label={t('doctor')} value={view === 'week' ? weekDoctor : doctor} onChange={(e) => setDoctor(e.target.value)} className="w-66 border-transparent">
+              {view === 'day' && <option value="">{t('allDoctors')}</option>}
               {docs.data?.map((d) => <option key={d.id} value={d.id}>{drName(d)}</option>)}
             </Select>
           )}
           <Tabs label={t('view')} value={view} onChange={setView} items={[{ value: 'day', label: t('day') }, { value: 'week', label: t('week') }]} />
         </div>
-      </Card>
+      </div>
 
       {(q.isPending || docs.isPending) && <LoadingState rows={6} />}
       {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
       {q.data && docs.data && (
-        <Card className="overflow-hidden">
-          {/* Mobile: a plain list is easier to use than a time grid. */}
-          <ul className="divide-y divide-line md:hidden">
-            {q.data.appointments.length === 0 && <li className="p-6 text-center text-sm text-muted">{t('empty')}</li>}
+        <>
+          {/* Phones: a plain list is easier to use than a time grid. */}
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5 md:hidden">
+            {q.data.appointments.length === 0 && <li><EmptyState title={t('empty')} /></li>}
             {q.data.appointments.map((a) => (
               <li key={a.id}>
-                <Link href={`/app/termine/${a.id}`} className="flex items-center gap-3 px-4 py-3">
-                  <span className="h-10 w-1 rounded-full" style={{ background: a.typeColor }} aria-hidden />
-                  <span className="tabular w-20 text-sm">{view === 'week' && <span className="block text-xs text-muted">{fmt.dateShort(a.startsAt, locale)}</span>}{fmt.time(a.startsAt)}</span>
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{a.patientName}</span><span className="block truncate text-xs text-muted">{a.typeName}</span></span>
+                <Link href={`/app/termine/${a.id}`} className="flex items-center gap-3 rounded-full bg-white py-2.5 pr-3 pl-4">
+                  <span className="h-9 w-2.5 shrink-0 rounded-full" style={{ background: a.typeColor }} aria-hidden />
+                  <span className="tabular w-14 shrink-0 font-bold">{view === 'week' && <span className="block text-xs font-medium text-muted">{fmt.dateShort(a.startsAt, locale)}</span>}{fmt.time(a.startsAt)}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{a.patientName}</span><span className="block truncate text-sm text-muted">{a.typeName}</span></span>
                   <StatusBadge status={a.status} />
                 </Link>
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto md:block">
-            {view === 'day' ? (
-              <div className="min-w-[640px]">
-                <div className="flex border-b border-line bg-surface">
-                  <div className="w-12 shrink-0" />
-                  {doctors.map((d) => (
-                    <div key={d.id} className="flex flex-1 items-center gap-2 border-l border-line px-3 py-2 text-sm font-semibold">
-                      <span className="size-2.5 rounded-full" style={{ background: d.color }} aria-hidden />
-                      {drName(d)}
-                    </div>
-                  ))}
+          <div className="hidden overflow-x-auto pb-2 md:block">
+            <div className="cal" style={{ '--n': columns.length } as CSSProperties}>
+              <span />
+              {columns.map((c) => (
+                <div key={c.key} className="cal-head" data-today={(view === 'week' && c.key === today()) || undefined}>
+                  {view === 'week'
+                    ? <button type="button" onClick={() => { setDate(c.key); setView('day'); }}>{fmt.dateShort(c.key, locale)}</button>
+                    : <b><i style={{ background: c.color }} aria-hidden />{c.name}</b>}
+                  <span>{c.items.length ? t('count', { n: c.items.length }) : t('none')}</span>
                 </div>
-                <div className="flex pt-2 pb-4">
-                  <Hours />
-                  {doctors.map((d) => (
-                    <div key={d.id} className="flex-1">
-                      <Column items={q.data.appointments.filter((a) => a.practitionerId === d.id)} blocks={q.data.blocks.filter((b) => !b.practitionerId || b.practitionerId === d.id)} absent={absentOn(d.id, date)} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="min-w-[760px]">
-                <div className="flex border-b border-line bg-surface">
-                  <div className="w-12 shrink-0" />
-                  {Array.from({ length: 6 }).map((_, i) => {
-                    const day = addDays(from, i);
-                    return (
-                      <button key={day} onClick={() => { setDate(day); setView('day'); }} className={cx('flex-1 border-l border-line px-3 py-2 text-left text-sm font-semibold hover:bg-white', day === today() && 'text-brand-700')}>
-                        {fmt.dateShort(day, locale)}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex pt-2 pb-4">
-                  <Hours />
-                  {Array.from({ length: 6 }).map((_, i) => {
-                    const day = addDays(from, i);
-                    return (
-                      <div key={day} className="flex-1">
-                        <Column items={q.data.appointments.filter((a) => fmt.isoDate(a.startsAt) === day)} blocks={q.data.blocks.filter((b) => fmt.isoDate(b.startsAt) === day)} absent={absentOn(weekDoctor, day)} />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              ))}
+              <Hours span={span} now={showsToday ? now : null} />
+              {columns.map((c) => <Column key={c.key} items={c.items} blocks={c.blocks} absent={c.absent} span={span} now={showsToday && (view === 'day' || c.key === today()) ? now : null} />)}
+            </div>
           </div>
-        </Card>
+        </>
       )}
       {docs.data && <BlockDialog key={String(blockOpen)} open={blockOpen} onClose={() => setBlockOpen(false)} doctors={docs.data} date={date} />}
     </>

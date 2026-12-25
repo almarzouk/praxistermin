@@ -7,9 +7,10 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { RoleGate } from '@/components/staff-shell';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Input, LoadingState, Modal, PageHeader, Select, Table, Td, Th } from '@/components/ui';
+import { Funnel } from '@/components/start/parts';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Input, LoadingState, Modal, PageHeader, Select } from '@/components/ui';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
+import { channelName, fmt } from '@/lib/format';
 import { useAction, useTypes } from '@/lib/hooks';
 
 interface Campaign {
@@ -41,7 +42,7 @@ function CreateDialog({ open, onClose }: { open: boolean; onClose: () => void })
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('name')} required className="sm:col-span-2">{(p) => <Input {...p} value={v.name} maxLength={120} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder={t('namePlaceholder')} />}</Field>
         <Field label={t('category')}>{(p) => <Select {...p} value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })}>{(['vorsorge', 'impfung', 'kontrolle'] as const).map((c) => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</Select>}</Field>
-        <Field label={t('type')} required>{(p) => <Select {...p} value={v.appointmentTypeId} onChange={(e) => setV({ ...v, appointmentTypeId: e.target.value })}><option value="">—</option>{types.data?.filter((x) => x.isActive).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>}</Field>
+        <Field label={t('type')} required>{(p) => <Select {...p} value={v.appointmentTypeId} onChange={(e) => setV({ ...v, appointmentTypeId: e.target.value })}><option value="">–</option>{types.data?.filter((x) => x.isActive).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>}</Field>
         <Field label={t('months')} hint={t('monthsHint')}>{(p) => <Input {...p} type="number" min={1} max={60} value={v.monthsSinceLastVisit} onChange={(e) => setV({ ...v, monthsSinceLastVisit: Number(e.target.value) })} />}</Field>
         <Field label={t('channel')}>{(p) => <Select {...p} value={v.channel} onChange={(e) => setV({ ...v, channel: e.target.value })}><option value="email">E-Mail</option><option value="sms">SMS</option></Select>}</Field>
       </div>
@@ -58,27 +59,30 @@ function Campaigns() {
   return (
     <>
       <PageHeader title={t('title')} description={t('lead')} actions={<Button onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden />{t('new')}</Button>} />
-      <Card>
-        {q.isPending && <div className="p-4"><LoadingState /></div>}
-        {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
-        {q.data?.length === 0 && <EmptyState title={t('empty')} />}
-        {!!q.data?.length && (
-          <Table caption={t('title')}>
-            <thead><tr><Th>{t('name')}</Th><Th>{t('statusLabel')}</Th><Th className="text-right">{t('sent')}</Th><Th className="text-right">{t('booked')}</Th><Th className="text-right">{t('optedOut')}</Th></tr></thead>
-            <tbody>
-              {q.data.map((c) => (
-                <tr key={c.id}>
-                  <Td><Link href={`/app/recall/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.name}</Link><span className="block text-xs text-muted">{c.typeName} · {t('monthsShort', { n: c.monthsSinceLastVisit })} · {c.channel.toUpperCase()}</span></Td>
-                  <Td><Badge tone={campaignTone[c.status]}>{t(`st.${c.status}`)}</Badge>{c.sentAt && <span className="block text-xs text-muted">{fmt.date(c.sentAt, locale)}</span>}</Td>
-                  <Td className="tabular text-right">{c.sent}</Td>
-                  <Td className="tabular text-right">{c.booked}{c.sent > 0 && <span className="block text-xs text-muted">{fmt.percent(c.booked / c.sent, locale)}</span>}</Td>
-                  <Td className="tabular text-right">{c.optedOut}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Card>
+      {q.isPending && <LoadingState />}
+      {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
+      {q.data?.length === 0 && <Card><EmptyState title={t('empty')} /></Card>}
+      {!!q.data?.length && (
+        <ul className="grid gap-4" aria-label={t('title')}>
+          {q.data.map((c) => (
+            <li key={c.id}>
+              <Card className="grid gap-x-12 gap-y-6 px-6 pt-6 pb-7 sm:px-8 lg:grid-cols-2">
+                <div className="flex min-w-0 flex-col items-start gap-3">
+                  <Badge tone={campaignTone[c.status]}>{t(`st.${c.status}`)}{c.sentAt && `, ${fmt.date(c.sentAt, locale)}`}</Badge>
+                  <Link href={`/app/recall/${c.id}`} className="rounded-lg text-[1.625rem] leading-[1.15] font-bold tracking-[-0.03em] hover:underline hover:decoration-2 hover:underline-offset-4">{c.name}</Link>
+                  <p className="text-[0.9375rem] text-muted">{c.typeName} · {t('monthsShort', { n: c.monthsSinceLastVisit })} · {channelName(c.channel)}</p>
+                </div>
+                {c.targets > 0 ? (
+                  <div>
+                    <Funnel steps={[{ label: t('targets'), value: c.targets }, { label: t('sent'), value: c.sent }, { label: t('booked'), value: c.booked }]} />
+                    <p className="mt-3 text-sm text-muted">{t('optedOut')}: {c.optedOut}</p>
+                  </div>
+                ) : <p className="self-center text-[0.9375rem] text-muted">{t('draftHint')}</p>}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
       <CreateDialog key={String(open)} open={open} onClose={() => setOpen(false)} />
     </>
   );

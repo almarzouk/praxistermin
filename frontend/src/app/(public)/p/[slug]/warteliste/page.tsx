@@ -2,11 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { PublicPage, PublicState } from '@/components/public-page';
 import { Alert, Button, Card, Checkbox, ErrorState, Field, Input, LoadingState, Select, useProblemMessage } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addDays, today } from '@/lib/format';
@@ -54,24 +54,20 @@ export default function WaitlistPage() {
       }),
   });
 
-  if (q.isPending) return <div className="mx-auto max-w-2xl px-4 py-12"><LoadingState /></div>;
-  if (q.isError) return <div className="mx-auto max-w-2xl px-4 py-12"><ErrorState error={q.error} /></div>;
+  if (q.isPending) return <PublicState><LoadingState /></PublicState>;
+  if (q.isError) return <PublicState><ErrorState error={q.error} /></PublicState>;
   const e = form.formState.errors;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <p className="text-sm font-medium text-brand-700">{q.data.practice.name}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{t('title')}</h1>
-      <p className="mt-1 mb-6 text-sm text-muted">{t('lead')}</p>
+    <PublicPage practice={{ name: q.data.practice.name, href: `/p/${slug}` }} title={t('title')} lead={t('lead')}>
       {m.isSuccess ? (
-        <Card className="p-8 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-success" aria-hidden />
-          <h2 className="mt-3 text-xl font-semibold">{t('doneTitle')}</h2>
-          <p className="mt-2 text-sm text-muted">{t('doneText')}</p>
+        <Card className="p-6 sm:p-9">
+          <h2 className="text-3xl font-bold tracking-[-0.035em]">{t('doneTitle')}</h2>
+          <p className="mt-2 text-[1.0625rem] text-muted">{t('doneText')}</p>
         </Card>
       ) : (
         <form onSubmit={form.handleSubmit((v) => m.mutate(v))} noValidate>
-          <Card className="space-y-4 p-6">
+          <Card className="space-y-5 p-6 sm:p-9">
             {m.isError && <Alert tone="danger">{msg(m.error)}</Alert>}
             <Field label={tb('reason')} required error={e.appointmentTypeId && tb('required')}>
               {(p) => (
@@ -89,7 +85,7 @@ export default function WaitlistPage() {
                 </Select>
               )}
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
               <Field label={t('earliest')} required>{(p) => <Input {...p} type="date" min={today()} {...form.register('earliestDate')} />}</Field>
               <Field label={t('latest')} required error={e.latestDate && t('periodInvalid')}>{(p) => <Input {...p} type="date" min={today()} {...form.register('latestDate')} />}</Field>
               <Field label={tb('firstName')} required error={e.firstName && tb('required')}>{(p) => <Input {...p} autoComplete="given-name" {...form.register('firstName')} />}</Field>
@@ -107,10 +103,10 @@ export default function WaitlistPage() {
             <div aria-hidden className="absolute -left-[9999px]"><label>Website<input tabIndex={-1} autoComplete="off" {...form.register('website')} /></label></div>
             <Checkbox label={<>{tb('privacyAccept')} <a href="/datenschutz" target="_blank" className="text-brand-700 underline">{tb('privacyLink')}</a></>} aria-invalid={!!e.privacy} {...form.register('privacy')} />
             {e.privacy && <p className="text-xs font-medium text-danger">{tb('privacyRequired')}</p>}
-            <div className="flex justify-end"><Button type="submit" loading={m.isPending}>{t('submit')}</Button></div>
+            <div className="flex justify-end"><Button size="lg" type="submit" loading={m.isPending}>{t('submit')}</Button></div>
           </Card>
         </form>
       )}
-    </div>
+    </PublicPage>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  BarChart3, Bell, Building2, CalendarDays, CalendarOff, ClipboardList, Eye, LayoutDashboard, ListOrdered, LogOut, Menu, Megaphone, ShieldCheck, Stethoscope, UserCircle, Users, X,
+  BarChart3, Bell, Building2, CalendarDays, CalendarOff, ClipboardList, ExternalLink, Eye, LayoutDashboard, ListOrdered, LogOut, Megaphone, Menu, ShieldCheck, Stethoscope, Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -12,7 +12,9 @@ import { api, ApiError } from '@/lib/api';
 import { useLogout, useMe } from '@/lib/session';
 import type { Role } from '@/lib/types';
 import { LocaleSwitcher, Logo } from './chrome';
-import { Badge, cx, ErrorState, Spinner, useToast } from './ui';
+import { WIDTH } from '@/lib/layout';
+import { cx, ErrorState, Select, Spinner, useToast } from './ui';
+import { Sheet } from './viz';
 
 const NAV: { href: string; key: string; icon: typeof LayoutDashboard; roles: Role[] }[] = [
   { href: '/app', key: 'dashboard', icon: LayoutDashboard, roles: ['admin', 'mfa', 'arzt'] },
@@ -28,6 +30,13 @@ const NAV: { href: string; key: string; icon: typeof LayoutDashboard; roles: Rol
   { href: '/app/praxis', key: 'practice', icon: Building2, roles: ['admin'] },
   { href: '/app/verwaltung', key: 'admin', icon: ShieldCheck, roles: ['admin'] },
 ];
+
+/** The bottom bar on phones. */
+const QUICK: Record<Role, string[]> = {
+  admin: ['dashboard', 'calendar', 'waitingRoom', 'patients'],
+  mfa: ['dashboard', 'calendar', 'waitingRoom', 'patients'],
+  arzt: ['dashboard', 'myDay', 'calendar', 'patients'],
+};
 
 export function StaffShell({ children }: { children: ReactNode }) {
   const t = useTranslations('nav');
@@ -66,92 +75,123 @@ export function StaffShell({ children }: { children: ReactNode }) {
     }
   }
 
-  const sidebar = (
-    <nav aria-label={t('main')} className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5">
-        <Logo href="/app" />
-      </div>
-      <ul className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {items.map(({ href, key, icon: Icon }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              onClick={() => setOpen(false)}
-              aria-current={isActive(href) ? 'page' : undefined}
-              className={cx('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium', isActive(href) ? 'bg-brand-50 text-brand-800' : 'text-muted hover:bg-surface hover:text-ink')}
-            >
-              <Icon className="size-4.5" aria-hidden />
-              {t(key)}
-            </Link>
-          </li>
+  const link = (href: string) =>
+    cx('inline-flex h-11 items-center rounded-full px-[clamp(0.625rem,0.95vw,1.0625rem)] text-[0.9375rem] font-semibold whitespace-nowrap transition-colors', isActive(href) ? 'bg-ink text-white' : 'hover:bg-brand-100');
+  const quick = QUICK[u.role].map((key) => items.find((n) => n.key === key)!);
+  const initials = `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`;
+
+  const practice = u.memberships.length > 1 ? (
+    <label className="min-w-0">
+      <span className="sr-only">{t('practice')}</span>
+      <Select value={u.practiceId} onChange={(e) => switchPractice(e.target.value)} className="h-10 max-w-72 border-transparent font-semibold">
+        {u.memberships.map((m) => (
+          <option key={m.practiceId} value={m.practiceId}>{m.name}</option>
         ))}
-      </ul>
-      <div className="border-t border-line p-3">
-        <Link href="/app/konto" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-surface">
-          <UserCircle className="size-8 text-slate-400" aria-hidden />
-          <span className="min-w-0">
-            <span className="block truncate font-medium">{u.firstName} {u.lastName}</span>
-            <span className="block truncate text-xs text-muted">{t(`role.${u.role}`)}</span>
-          </span>
-        </Link>
-        <button onClick={logout} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface hover:text-ink">
-          <LogOut className="size-4" aria-hidden />
-          {t('logout')}
-        </button>
-      </div>
-    </nav>
+      </Select>
+    </label>
+  ) : (
+    <p className="truncate text-[0.9375rem] font-semibold">{u.practice?.name}</p>
+  );
+  const readOnly = u.isDemo && (
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-sun px-3 text-[0.8125rem] font-semibold whitespace-nowrap">
+      <Eye className="size-3.5" aria-hidden />
+      {t('readOnly')}
+    </span>
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
-      <aside className="sticky top-0 hidden h-screen border-r border-line bg-white lg:block">{sidebar}</aside>
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} aria-hidden />
-          <aside className="absolute inset-y-0 left-0 w-72 bg-white shadow-xl">
-            <button className="absolute top-4 right-3 rounded-md p-1" onClick={() => setOpen(false)} aria-label={t('closeMenu')}>
-              <X className="size-5" aria-hidden />
-            </button>
-            {sidebar}
-          </aside>
+    <div className="min-h-screen">
+      <header className={cx(WIDTH, 'flex h-[4.75rem] items-center gap-4')}>
+        <Logo href="/app" />
+        <span className="hidden h-6 w-px bg-ink/25 md:block" aria-hidden />
+        <div className="hidden min-w-0 items-center gap-3 md:flex">
+          {practice}
+          {readOnly}
         </div>
-      )}
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur lg:px-8">
-          <button className="rounded-md p-2 lg:hidden" onClick={() => setOpen(true)} aria-label={t('openMenu')} aria-expanded={open}>
-            <Menu className="size-5" aria-hidden />
+        <div className="ml-auto flex items-center gap-1">
+          {u.practice && (
+            <Link href={`/p/${u.practice.slug}`} target="_blank" className="hidden h-10 items-center rounded-full px-3.5 text-[0.9375rem] font-medium transition-colors hover:bg-white lg:inline-flex">
+              {t('bookingPage')}
+            </Link>
+          )}
+          <LocaleSwitcher className="hidden lg:inline-flex" />
+          <Link href="/app/konto" aria-current={pathname === '/app/konto' ? 'page' : undefined} className="flex h-11 items-center gap-2.5 rounded-full p-1 transition-colors hover:bg-white lg:pr-4">
+            <span className="grid size-9 place-items-center rounded-full bg-ink text-sm font-bold text-white" aria-hidden>{initials}</span>
+            <span className="sr-only leading-tight lg:not-sr-only">
+              <span className="block max-w-44 truncate text-[0.9375rem] font-semibold">{u.firstName} {u.lastName}</span>
+              <span className="block text-[0.8125rem] text-muted">{t(`role.${u.role}`)}</span>
+            </span>
+          </Link>
+          <button onClick={logout} className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-white lg:grid" aria-label={t('logout')} title={t('logout')}>
+            <LogOut className="size-5" aria-hidden />
           </button>
-          {u.memberships.length > 1 ? (
-            <label className="flex items-center gap-2 text-sm">
-              <span className="sr-only">{t('practice')}</span>
-              <select value={u.practiceId} onChange={(e) => switchPractice(e.target.value)} className="h-9 max-w-64 rounded-lg border border-line bg-white px-2 text-sm font-medium">
-                {u.memberships.map((m) => (
-                  <option key={m.practiceId} value={m.practiceId}>{m.name}</option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p className="truncate text-sm font-semibold">{u.practice?.name}</p>
-          )}
-          {u.isDemo && (
-            <Badge tone="amber" className="ml-1">
-              <Eye className="size-3" aria-hidden />
-              {t('readOnly')}
-            </Badge>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            {u.practice && (
-              <Link href={`/p/${u.practice.slug}`} target="_blank" className="hidden text-sm text-brand-700 hover:underline sm:inline">
+        </div>
+      </header>
+
+      <div className={cx(WIDTH, 'sticky top-3 z-40 hidden lg:block print:hidden')}>
+        <nav aria-label={t('main')} className="rounded-full bg-white p-1.5 shadow-float">
+          <ul className="flex items-center justify-between overflow-x-auto [scrollbar-width:none]">
+            {items.map(({ href, key }) => (
+              <li key={href}>
+                <Link href={href} aria-current={isActive(href) ? 'page' : undefined} className={link(href)}>{t(key)}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+
+      <main id="main" className={cx(WIDTH, 'pt-6 pb-32 lg:pt-10 lg:pb-20')}>
+        {children}
+      </main>
+
+      {/* Phones: the four pages used most, everything else one tap away. */}
+      <nav aria-label={t('quick')} className="fixed inset-x-3 bottom-3 z-40 rounded-3xl bg-white p-1.5 shadow-float lg:hidden print:hidden">
+        <ul className="grid grid-cols-5">
+          {quick.map(({ href, key, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href} aria-current={isActive(href) ? 'page' : undefined} className={cx('flex h-14 flex-col items-center justify-center gap-1 rounded-[1.75rem] text-[0.6875rem] font-semibold', isActive(href) && 'bg-ink text-white')}>
+                <Icon className="size-5" aria-hidden />
+                {t(key)}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <button onClick={() => setOpen(true)} aria-expanded={open} className={cx('flex h-14 w-full flex-col items-center justify-center gap-1 rounded-[1.75rem] text-[0.6875rem] font-semibold', !quick.some((n) => isActive(n.href)) && 'bg-ink text-white')}>
+              <Menu className="size-5" aria-hidden />
+              {t('more')}
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('more')} close={t('closeMenu')} footer={
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <LocaleSwitcher className="hover:bg-surface" />
+          <button onClick={logout} className="inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-[0.9375rem] font-semibold hover:bg-surface">
+            <LogOut className="size-4" aria-hidden />
+            {t('logout')}
+          </button>
+        </div>
+      }>
+        <div className="flex flex-wrap items-center gap-3 py-3">{practice}{readOnly}</div>
+        <ul className="grid gap-1">
+          {items.filter((n) => !quick.includes(n)).map(({ href, key, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href} onClick={() => setOpen(false)} aria-current={isActive(href) ? 'page' : undefined} className={cx('flex h-13 items-center gap-3.5 rounded-full px-5 font-semibold', isActive(href) ? 'bg-ink text-white' : 'hover:bg-surface')}>
+                <Icon className="size-5" aria-hidden />
+                {t(key)}
+              </Link>
+            </li>
+          ))}
+          {u.practice && (
+            <li>
+              <Link href={`/p/${u.practice.slug}`} target="_blank" className="flex h-13 items-center gap-3.5 rounded-full px-5 font-semibold hover:bg-surface">
+                <ExternalLink className="size-5" aria-hidden />
                 {t('bookingPage')}
               </Link>
-            )}
-            <LocaleSwitcher />
-          </div>
-        </header>
-        <main id="main" className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8">
-          {children}
-        </main>
-      </div>
+            </li>
+          )}
+        </ul>
+      </Sheet>
     </div>
   );
 }

@@ -6,9 +6,10 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SlotPicker } from '@/components/slot-picker';
+import { DoctorDayStrip } from '@/components/tracks';
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, ErrorState, Field, LoadingState, Modal, PageHeader, StatusBadge, Textarea } from '@/components/ui';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
+import { channelName, fmt } from '@/lib/format';
 import { drName, useAction, usePractitioners } from '@/lib/hooks';
 import { can, useMe } from '@/lib/session';
 import type { AppointmentStatus, Slot } from '@/lib/types';
@@ -85,17 +86,18 @@ export default function AppointmentPage() {
           </>
         }
       />
+      <div className="mt-2 mb-9"><DoctorDayStrip id={a.id} startsAt={a.startsAt} endsAt={a.endsAt} practitionerId={a.practitionerId} /></div>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title={t('details')} />
-            <dl className="grid gap-4 p-5 text-sm sm:grid-cols-2">
-              <div><dt className="text-muted">{t('patient')}</dt><dd className="font-medium">{a.patient ? <Link className="text-brand-700 hover:underline" href={`/app/patienten/${a.patient.id}`}>{a.patient.lastName}, {a.patient.firstName}</Link> : t('anonymized')}</dd>{a.patient && <dd className="text-xs text-muted">{a.patient.patientNumber} · {fmt.birth(a.patient.birthDate)}</dd>}</div>
-              <div><dt className="text-muted">{t('insurance')}</dt><dd className="font-medium">{a.insuranceType ? t(`ins.${a.insuranceType}` as 'ins.gkv') : '—'}</dd></div>
-              <div><dt className="text-muted">{t('source')}</dt><dd className="font-medium">{t(`src.${a.source}` as 'src.online')}</dd></div>
-              <div><dt className="text-muted">{t('room')}</dt><dd className="font-medium">{a.room?.name ?? '—'}</dd></div>
-              <div><dt className="text-muted">{t('reminder')}</dt><dd className="font-medium">{a.reminderSentAt ? fmt.dateTime(a.reminderSentAt, locale) : t('noReminder')}</dd></div>
-              {a.queue && <div><dt className="text-muted">{t('callNumber')}</dt><dd className="font-medium">{a.queue.callNumber} <Badge>{t(`q.${a.queue.status}` as 'q.waiting')}</Badge></dd></div>}
+            <dl className="grid gap-x-6 gap-y-5 px-6 pt-1 pb-6 text-[0.9375rem] sm:grid-cols-2">
+              <div><dt className="text-muted">{t('patient')}</dt><dd className="text-[1.0625rem] font-semibold">{a.patient ? <Link className="text-brand-700 hover:underline" href={`/app/patienten/${a.patient.id}`}>{a.patient.lastName}, {a.patient.firstName}</Link> : t('anonymized')}</dd>{a.patient && <dd className="text-xs text-muted">{a.patient.patientNumber} · {fmt.birth(a.patient.birthDate)}</dd>}</div>
+              <div><dt className="text-muted">{t('insurance')}</dt><dd className="text-[1.0625rem] font-semibold">{a.insuranceType ? t(`ins.${a.insuranceType}` as 'ins.gkv') : '–'}</dd></div>
+              <div><dt className="text-muted">{t('source')}</dt><dd className="text-[1.0625rem] font-semibold">{t(`src.${a.source}` as 'src.online')}</dd></div>
+              <div><dt className="text-muted">{t('room')}</dt><dd className="text-[1.0625rem] font-semibold">{a.room?.name ?? '–'}</dd></div>
+              <div><dt className="text-muted">{t('reminder')}</dt><dd className="text-[1.0625rem] font-semibold">{a.reminderSentAt ? fmt.dateTime(a.reminderSentAt, locale) : t('noReminder')}</dd></div>
+              {a.queue && <div><dt className="text-muted">{t('callNumber')}</dt><dd className="text-[1.0625rem] font-semibold">{a.queue.callNumber} <Badge>{t(`q.${a.queue.status}` as 'q.waiting')}</Badge></dd></div>}
               {a.seriesId && <div><dt className="text-muted">{t('series')}</dt><dd><Badge tone="purple">{t('partOfSeries')}</Badge></dd></div>}
               {a.orgNote && <div className="sm:col-span-2"><dt className="text-muted">{t('note')}</dt><dd>{a.orgNote}</dd></div>}
               {a.cancelReason && <div className="sm:col-span-2"><dt className="text-muted">{t('cancelReason')}</dt><dd>{a.cancelReason}</dd></div>}
@@ -103,11 +105,11 @@ export default function AppointmentPage() {
           </Card>
           <Card>
             <CardHeader title={t('messages')} />
-            {a.notifications.length === 0 ? <p className="p-5 text-sm text-muted">{t('noMessages')}</p> : (
+            {a.notifications.length === 0 ? <p className="px-6 pb-6 text-[0.9375rem] text-muted">{t('noMessages')}</p> : (
               <ul className="divide-y divide-line">
                 {a.notifications.map((n) => (
-                  <li key={n.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-                    <span>{tn(`kind.${n.kind}` as 'kind.reminder')} <span className="text-muted">· {n.channel.toUpperCase()}</span></span>
+                  <li key={n.id} className="flex items-center justify-between gap-3 px-6 py-3.5 text-[0.9375rem]">
+                    <span>{tn(`kind.${n.kind}` as 'kind.reminder')} <span className="text-muted">· {channelName(n.channel)}</span></span>
                     <span className="flex items-center gap-2 text-xs text-muted">{fmt.dateTime(n.createdAt, locale)} <Badge tone={n.status === 'sent' ? 'green' : n.status === 'skipped' ? 'amber' : n.status === 'failed' ? 'red' : 'gray'}>{tn(`status.${n.status}` as 'status.sent')}</Badge></span>
                   </li>
                 ))}
@@ -117,12 +119,12 @@ export default function AppointmentPage() {
         </div>
         <Card className="h-fit">
           <CardHeader title={t('history')} />
-          <ol className="space-y-4 p-5">
+          <ol className="space-y-4 px-6 pt-1 pb-6">
             {a.events.map((e) => (
-              <li key={e.id} className="relative border-l-2 border-brand-200 pl-4 text-sm">
-                <span className="absolute top-1 -left-[5px] size-2 rounded-full bg-brand-500" aria-hidden />
-                <p className="font-medium">{e.fromStatus ? `${ts(e.fromStatus as 'pending')} → ` : ''}{ts(e.toStatus as 'pending')}</p>
-                <p className="text-xs text-muted">{fmt.dateTime(e.createdAt, locale)}{e.note ? ` · ${e.note}` : ''}</p>
+              <li key={e.id} className="relative pl-7 text-[0.9375rem] not-last:before:absolute not-last:before:top-6 not-last:before:-bottom-4 not-last:before:left-[5px] not-last:before:w-0.5 not-last:before:rounded-full not-last:before:bg-brand-200">
+                <span className="absolute top-0.5 left-0 h-5 w-3 rounded-full bg-brand-500" aria-hidden />
+                <p className="font-bold">{ts(e.toStatus as 'pending')}</p>
+                <p className="text-xs text-muted">{fmt.dateTime(e.createdAt, locale)}{e.note ? ` · ${e.note.startsWith('source:') ? t(`src.${e.note.slice(7)}` as 'src.online') : e.note}` : ''}</p>
               </li>
             ))}
           </ol>

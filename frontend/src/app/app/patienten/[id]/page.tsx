@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PatientForm } from '@/components/patient-form';
+import { VisitStrip } from '@/components/tracks';
 import { Alert, Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, ErrorState, Field, LinkButton, LoadingState, PageHeader, StatusBadge, Textarea, useProblemMessage, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { age, fmt } from '@/lib/format';
@@ -101,10 +102,11 @@ export default function PatientPage() {
         }
       />
       {p.mergedIntoId && <div className="mb-4"><Alert tone="info">{t('merged')} <Link className="underline" href={`/app/patienten/${p.mergedIntoId}`}>{t('openMerged')}</Link></Alert></div>}
+      <div className="mt-2 mb-8"><VisitStrip visits={p.appointments} /></div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={t('masterData')} action={writable && !p.anonymizedAt && !editing && <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>{t('edit')}</Button>} />
-          <div className="p-5">
+          <div className="px-6 pt-1 pb-6">
             <PatientForm
               key={String(editing)}
               disabled={!editing}
@@ -117,13 +119,13 @@ export default function PatientPage() {
         </Card>
         <Card>
           <CardHeader title={t('consents')} description={t('consentsLead')} />
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 px-6 pt-1 pb-6">
             {([['reminder', 'email'], ['reminder', 'sms'], ['recall', 'email'], ['recall', 'sms']] as const).map(([pu, ch]) => (
               <Checkbox key={pu + ch} label={t(`consent.${pu}_${ch}`)} checked={override[pu + ch] ?? active(pu, ch)} disabled={!writable || consent.isPending || !!p.anonymizedAt} onChange={(e) => toggleConsent(pu, ch, e.target.checked)} />
             ))}
             <details className="mt-4 text-sm">
-              <summary className="cursor-pointer font-medium text-brand-700">{t('consentHistory')}</summary>
-              <ul className="mt-2 space-y-1 text-xs text-muted">
+              <summary className="cursor-pointer font-semibold">{t('consentHistory')}</summary>
+              <ul className="mt-2 space-y-1 text-sm text-muted">
                 {p.consents.map((c) => (
                   <li key={c.id}>
                     {t(`consent.${c.purpose}_${c.channel}` as 'consent.reminder_email')} · v{c.version} · {t('granted')} {fmt.dateTime(c.grantedAt, locale)} ({t(`src.${c.source}` as 'src.online')})
@@ -136,12 +138,12 @@ export default function PatientPage() {
         </Card>
         <Card>
           <CardHeader title={t('appointments')} />
-          {p.appointments.length === 0 ? <p className="p-5 text-sm text-muted">{t('noAppointments')}</p> : (
-            <ul className="max-h-96 divide-y divide-line overflow-y-auto">
+          {p.appointments.length === 0 ? <p className="px-6 pb-6 text-[0.9375rem] text-muted">{t('noAppointments')}</p> : (
+            <ul className="mx-3 mb-3 grid max-h-[26rem] gap-0.5 overflow-y-auto">
               {p.appointments.map((a) => (
                 <li key={a.id}>
-                  <Link href={`/app/termine/${a.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm hover:bg-surface">
-                    <span><span className="tabular font-medium">{fmt.dateTime(a.startsAt, locale)}</span> · {a.typeName}<span className="block text-xs text-muted">{names[a.practitionerId]}</span></span>
+                  <Link href={`/app/termine/${a.id}`} className="flex items-center justify-between gap-3 rounded-3xl px-3 py-2.5 text-[0.9375rem] transition-colors hover:bg-surface focus-visible:outline-offset-[-3px]">
+                    <span className="min-w-0"><span className="tabular font-semibold">{fmt.dateTime(a.startsAt, locale)}</span> {a.typeName}<span className="block text-sm text-muted">{names[a.practitionerId]}</span></span>
                     <StatusBadge status={a.status} />
                   </Link>
                 </li>
@@ -151,19 +153,19 @@ export default function PatientPage() {
         </Card>
         <Card>
           <CardHeader title={t('notes')} description={t('notesLead')} />
-          <div className="p-5">
+          <div className="px-6 pt-1 pb-6">
             {writable && !p.anonymizedAt && (
               <form className="mb-4 space-y-2" onSubmit={(e) => { e.preventDefault(); addNote.mutate(); }}>
                 <Field label={t('newNote')}>{(f) => <Textarea {...f} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />}</Field>
                 <div className="flex justify-end"><Button size="sm" type="submit" disabled={!note.trim()} loading={addNote.isPending}>{t('addNote')}</Button></div>
               </form>
             )}
-            {p.notes.length === 0 ? <p className="text-sm text-muted">{t('noNotes')}</p> : (
+            {p.notes.length === 0 ? <p className="text-[0.9375rem] text-muted">{t('noNotes')}</p> : (
               <ul className="space-y-3">
                 {p.notes.map((n) => (
-                  <li key={n.id} className="rounded-lg bg-surface p-3 text-sm">
+                  <li key={n.id} className="rounded-lg bg-surface px-4.5 py-3.5 text-[0.9375rem]">
                     <p className="whitespace-pre-line">{n.body}</p>
-                    <p className="mt-1 text-xs text-muted">{n.author ?? '—'} · {fmt.dateTime(n.createdAt, locale)}</p>
+                    <p className="mt-1 text-sm text-muted">{n.author ?? '–'} · {fmt.dateTime(n.createdAt, locale)}</p>
                   </li>
                 ))}
               </ul>

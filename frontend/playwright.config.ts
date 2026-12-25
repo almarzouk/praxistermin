@@ -24,6 +24,7 @@ export default defineConfig({
     {
       command: 'node --env-file-if-exists=.env dist/main.js',
       cwd: '../api',
+      env: { LOGIN_RATE_LIMIT: '60' }, // the suite signs in more than ten times a minute
       url: 'http://localhost:4320/api/v1/health',
       reuseExistingServer: !CI,
       timeout: 60_000,

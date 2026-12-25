@@ -8,11 +8,16 @@ export const fmt = {
   date: (v: string | Date, locale = 'de') => dt(v).setLocale(locale === 'en' ? 'en-GB' : 'de-DE').toFormat('dd.MM.yyyy'),
   dateLong: (v: string | Date, locale = 'de') => dt(v).setLocale(locale === 'en' ? 'en-GB' : 'de-DE').toFormat('cccc, d. LLLL yyyy'),
   dateShort: (v: string | Date, locale = 'de') => dt(v).setLocale(locale === 'en' ? 'en-GB' : 'de-DE').toFormat('ccc d. LLL'),
+  /** "Dienstag, 22. Dezember", for dates that are close enough to need no year. */
+  dayName: (v: string | Date, locale = 'de') => dt(v).setLocale(locale === 'en' ? 'en-GB' : 'de-DE').toFormat(locale === 'en' ? 'cccc, d LLLL' : 'cccc, d. LLLL'),
+  weekday: (v: string | Date, locale = 'de') => dt(v).setLocale(locale === 'en' ? 'en-GB' : 'de-DE').toFormat(locale === 'en' ? 'cccc, d' : 'cccc, d.'),
+  dayMonth: (v: string | Date) => dt(v).toFormat('d.M.'),
   time: (v: string | Date) => dt(v).toFormat('HH:mm'),
   dateTime: (v: string | Date, locale = 'de') => `${fmt.date(v, locale)} ${dt(v).toFormat('HH:mm')}`,
   isoDate: (v: string | Date) => dt(v).toISODate()!,
   birth: (iso: string) => DateTime.fromISO(iso).toFormat('dd.MM.yyyy'),
   percent: (x: number, locale = 'de') => new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'de-DE', { style: 'percent', maximumFractionDigits: 1 }).format(x),
+  percentRound: (x: number, locale = 'de') => new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'de-DE', { style: 'percent', maximumFractionDigits: 0 }).format(x),
   number: (x: number, locale = 'de') => new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'de-DE').format(x),
 };
 
@@ -27,6 +32,8 @@ export const minutesOfDay = (v: string) => {
 
 /** Wall-clock date + time in Berlin to an ISO instant, independent of the browser's time zone. */
 export const berlinISO = (date: string, time: string) => DateTime.fromISO(`${date}T${time}`, { zone: TZ }).toISO()!;
+
+export const channelName = (c: string) => (c === 'email' ? 'E-Mail' : c.toUpperCase());
 
 /** Text colour with sufficient contrast (WCAG) on a solid hex background. */
 export function readableOn(hex: string): string {

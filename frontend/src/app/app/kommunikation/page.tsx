@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { RoleGate } from '@/components/staff-shell';
 import { Alert, Badge, Button, Card, CardHeader, Checkbox, EmptyState, ErrorState, Field, Input, LoadingState, Modal, PageHeader, Pagination, Select, Table, Tabs, Td, Textarea, Th } from '@/components/ui';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/format';
+import { channelName, fmt } from '@/lib/format';
 import { useAction } from '@/lib/hooks';
 import { can, useMe } from '@/lib/session';
 import type { Page } from '@/lib/types';
@@ -40,7 +40,7 @@ function Outbox() {
   const q = useQuery({ queryKey: ['notifications', page, status, kind], queryFn: () => api<Page<Notification>>('/notifications', { query: { page, pageSize: 25, status, kind } }), placeholderData: keepPreviousData });
   return (
     <Card>
-      <div className="flex flex-wrap gap-3 border-b border-line p-4">
+      <div className="flex flex-wrap gap-3 px-6 pt-5 pb-2">
         <Select aria-label={t('filterStatus')} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="w-44">
           <option value="">{t('allStatus')}</option>
           {(['queued', 'sent', 'skipped', 'failed'] as const).map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
@@ -57,13 +57,13 @@ function Outbox() {
       {!!q.data?.items.length && (
         <>
           <Table caption={t('outbox')}>
-            <thead><tr><Th>{t('created')}</Th><Th>{t('kindLabel')}</Th><Th>{t('recipient')}</Th><Th>{t('statusLabel')}</Th></tr></thead>
+            <thead><tr><Th>{t('created')}</Th><Th>{t('kindLabel')}</Th><Th className="hidden sm:table-cell">{t('recipient')}</Th><Th>{t('statusLabel')}</Th></tr></thead>
             <tbody className={q.isPlaceholderData ? 'opacity-60' : undefined}>
               {q.data.items.map((n) => (
                 <tr key={n.id} className="cursor-pointer hover:bg-surface" onClick={() => setOpen(n)}>
-                  <Td className="tabular whitespace-nowrap">{fmt.dateTime(n.createdAt, locale)}</Td>
-                  <Td><button className="text-left font-medium text-brand-700 hover:underline" onClick={() => setOpen(n)}>{t(`kind.${n.kind}` as 'kind.reminder')}</button><span className="block text-xs text-muted">{n.channel.toUpperCase()}</span></Td>
-                  <Td className="text-sm">{n.recipient}</Td>
+                  <Td className="tabular whitespace-nowrap">{fmt.dateTime(n.createdAt, locale)}<span className="block max-w-32 truncate text-xs text-muted sm:hidden">{n.recipient}</span></Td>
+                  <Td><button className="text-left font-semibold text-brand-700 hover:underline" onClick={() => setOpen(n)}>{t(`kind.${n.kind}` as 'kind.reminder')}</button><span className="block text-xs text-muted">{channelName(n.channel)}</span></Td>
+                  <Td className="hidden text-sm sm:table-cell">{n.recipient}</Td>
                   <Td><Badge tone={statusTone[n.status]}>{t(`status.${n.status}`)}</Badge>{n.skipReason && n.skipReason !== 'simulated' && <span className="block text-xs text-muted">{t.has(`skip.${n.skipReason}` as 'skip.no_consent') ? t(`skip.${n.skipReason}` as 'skip.no_consent') : n.skipReason}</span>}</Td>
                 </tr>
               ))}
@@ -75,7 +75,7 @@ function Outbox() {
       <Modal open={!!open} onClose={() => setOpen(null)} title={open ? t(`kind.${open.kind}` as 'kind.reminder') : ''}>
         {open && (
           <div className="space-y-3 text-sm">
-            <p className="text-muted">{t('to')}: {open.recipient} · {open.channel.toUpperCase()} · {fmt.dateTime(open.createdAt, locale)}</p>
+            <p className="text-muted">{t('to')}: {open.recipient} · {channelName(open.channel)} · {fmt.dateTime(open.createdAt, locale)}</p>
             {open.subject && <p className="font-semibold">{open.subject}</p>}
             <p className="rounded-lg bg-surface p-3 whitespace-pre-line">{open.body}</p>
           </div>
@@ -100,18 +100,18 @@ function Rules() {
       {q.isError && <ErrorState error={q.error} />}
       <ul className="divide-y divide-line">
         {q.data?.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-3">
-            <Checkbox label={t('ruleLabel', { hours: r.hoursBefore, channel: r.channel.toUpperCase() })} checked={r.isActive} onChange={(e) => patch.mutate({ id: r.id, isActive: e.target.checked })} />
+          <li key={r.id} className="flex items-center justify-between gap-4 px-6 py-3">
+            <Checkbox label={t('ruleLabel', { hours: r.hoursBefore, channel: channelName(r.channel) })} checked={r.isActive} onChange={(e) => patch.mutate({ id: r.id, isActive: e.target.checked })} />
             <Button size="sm" variant="ghost" onClick={() => del.mutate(r.id)} aria-label={t('deleteRule')}><Trash2 className="size-4" aria-hidden /></Button>
           </li>
         ))}
       </ul>
-      <form className="flex flex-wrap items-end gap-3 border-t border-line p-5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+      <form className="flex flex-wrap items-end gap-3 border-t border-line px-6 pt-5 pb-6" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <Field label={t('channel')}>{(p) => <Select {...p} value={v.channel} onChange={(e) => setV({ ...v, channel: e.target.value })} className="w-32"><option value="email">E-Mail</option><option value="sms">SMS</option></Select>}</Field>
         <Field label={t('hoursBefore')}>{(p) => <Input {...p} type="number" min={1} max={168} value={v.hoursBefore} onChange={(e) => setV({ ...v, hoursBefore: Number(e.target.value) })} className="w-32" />}</Field>
         <Button type="submit" loading={add.isPending}><Plus className="size-4" aria-hidden />{t('addRule')}</Button>
       </form>
-      <div className="px-5 pb-5"><Alert tone="info">{t('consentNote')}</Alert></div>
+      <div className="px-6 pb-5"><Alert tone="info">{t('consentNote')}</Alert></div>
     </Card>
   );
 }
@@ -129,9 +129,9 @@ function Templates() {
       {q.isError && <ErrorState error={q.error} />}
       <ul className="divide-y divide-line">
         {q.data?.templates.map((tpl) => (
-          <li key={tpl.id} className="flex items-center justify-between gap-4 px-5 py-3">
+          <li key={tpl.id} className="flex items-center justify-between gap-4 px-6 py-3">
             <div className="min-w-0">
-              <p className="font-medium">{t(`kind.${tpl.kind}` as 'kind.reminder')} <Badge>{tpl.channel.toUpperCase()}</Badge> <Badge tone="blue">{tpl.language.toUpperCase()}</Badge></p>
+              <p className="font-medium">{t(`kind.${tpl.kind}` as 'kind.reminder')} <Badge>{channelName(tpl.channel)}</Badge> <Badge tone="blue">{tpl.language.toUpperCase()}</Badge></p>
               <p className="truncate text-sm text-muted">{tpl.subject}</p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => setEdit(tpl)}>{t('edit')}</Button>

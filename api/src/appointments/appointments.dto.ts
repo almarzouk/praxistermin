@@ -10,6 +10,16 @@ export class CalendarQuery {
   @IsOptional() @IsUUID() roomId?: string;
 }
 
+export class DayQuery {
+  @Matches(DATE) date!: string;
+}
+
+export class SeriesQuery {
+  @Matches(DATE) from!: string;
+  @Matches(DATE) to!: string;
+  @IsOptional() @IsUUID() practitionerId?: string;
+}
+
 export class SlotsQuery {
   @IsUUID() appointmentTypeId!: string;
   @Matches(DATE) from!: string;

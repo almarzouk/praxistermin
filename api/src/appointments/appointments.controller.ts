@@ -11,6 +11,8 @@ export class AppointmentsController {
   constructor(private readonly svc: AppointmentsService) {}
 
   @Get('dashboard') dashboard(@CurrentUser() u: AuthUser) { return this.svc.dashboard(u); }
+  @Get('dashboard/day') dashboardDay(@CurrentUser() u: AuthUser, @Query() q: d.DayQuery) { return this.svc.dashboardDay(u, q.date); }
+  @Get('dashboard/series') dashboardSeries(@CurrentUser() u: AuthUser, @Query() q: d.SeriesQuery) { return this.svc.dashboardSeries(u, q); }
   @Get('calendar') calendar(@CurrentUser() u: AuthUser, @Query() q: d.CalendarQuery) { return this.svc.calendar(u, q); }
   @Get('slots') slots(@CurrentUser() u: AuthUser, @Query() q: d.SlotsQuery) { return this.svc.slots(u, q); }
   @Get('appointments/:id') get(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) { return this.svc.get(u, id); }

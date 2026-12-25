@@ -1,5 +1,7 @@
 {
-  "meta": { "description": "Online-Terminbuchung, Live-Wartezimmer, Erinnerungen und Recall für Arztpraxen. DSGVO-konform." },
+  "meta": {
+    "description": "Online-Terminbuchung, Live-Wartezimmer, Erinnerungen und Recall für Arztpraxen. DSGVO-konform."
+  },
   "chrome": {
     "demoBanner": "Demo-Umgebung: Alle Praxen, Personen und Termine sind erfunden. Bitte keine echten Gesundheitsdaten eingeben.",
     "skipToContent": "Zum Inhalt springen",
@@ -9,7 +11,8 @@
     "imprint": "Impressum",
     "privacy": "Datenschutz",
     "accessibility": "Barrierefreiheit",
-    "staffLogin": "Anmeldung für Praxisteams"
+    "staffLogin": "Anmeldung für Praxisteams",
+    "staffLoginShort": "Anmelden"
   },
   "common": {
     "loading": "Wird geladen …",
@@ -72,37 +75,125 @@
     "cancelled": "Abgesagt"
   },
   "home": {
-    "eyebrow": "Für Arztpraxen in Deutschland",
-    "title": "Termine online buchen, Wartezimmer im Blick behalten.",
-    "lead": "PraxisTermin verbindet Online-Terminbuchung, eine Live-Wartezimmer-Anzeige, Erinnerungen und Vorsorge-Recall. Datensparsam und DSGVO-konform.",
-    "ctaBook": "Termin buchen",
-    "ctaStaff": "Zum Praxisbereich",
-    "demoTitle": "Demo ausprobieren",
-    "demoText": "Ein Klick meldet Sie mit einem Demo-Zugang an. Demo-Zugänge können alles sehen, aber nichts ändern (Passwort: {password}). Die Daten werden jede Nacht neu erzeugt.",
-    "practicesTitle": "Praxen",
-    "practicesLead": "Wählen Sie Ihre Praxis und buchen Sie ohne Konto.",
-    "bookHere": "Termin vereinbaren",
-    "featuresTitle": "Was PraxisTermin kann",
-    "features": {
-      "booking": { "title": "Online-Buchung", "text": "Freie Zeiten in Echtzeit, Regeln pro Terminart und keine Doppelbuchungen." },
-      "waitingRoom": { "title": "Live-Wartezimmer", "text": "Check-in per Code, Aufruf mit Nummer, Anzeige ohne Namen." },
-      "reminders": { "title": "Erinnerungen", "text": "Nur mit Einwilligung, ohne Terminart, mit Link zum Absagen." },
-      "recall": { "title": "Recall", "text": "Einladungen zu Vorsorge und Impfungen, mit Abmeldung per Klick." },
-      "privacy": { "title": "Datenschutz", "text": "Einwilligungen mit Version, Auskunft, Löschung, Protokoll." }
+    "title": "Volle Praxis,\nleeres Wartezimmer",
+    "lead": "PraxisTermin legt Online-Termine, Empfang und Sprechzimmer auf eine Zeitachse. So sieht das Team früh, wo es eng wird.",
+    "demoTitle": "Demo mit einem Klick",
+    "demoText": "Ein Klick meldet Sie an. Ansehen geht überall, ändern nicht.",
+    "pictureLabel": "Ein Praxistag mit Beispieldaten",
+    "pictureNote": "Beispieldaten. Ziehen Sie die Uhrzeit oder klicken Sie auf einen Termin.",
+    "types": {
+      "akut": "Akutsprechstunde",
+      "kontrolle": "Kontrolltermin",
+      "impfung": "Impfung",
+      "labor": "Blutabnahme",
+      "checkup": "Gesundheits-Check-up",
+      "haut": "Hautkrebs-Screening",
+      "ekg": "Belastungs-EKG"
+    },
+    "reset": "Zurücksetzen",
+    "rulesTitle": "Drei Regeln zum Ausprobieren",
+    "rulesLead": "So entscheidet auch das System. Die Namen und Zeiten hier sind Beispiele.",
+    "slots": {
+      "title": "Frei ist nur, was wirklich passt",
+      "text": "Jede Terminart hat ihre eigene Dauer und ihren eigenen Vorlauf. Buchen Sie eine Zeit und sehen Sie, was danach noch übrig ist.",
+      "type": "Terminart",
+      "day": "Tag",
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "away": "Nachmittag abwesend",
+      "awayNote": "Abwesend",
+      "minutes": "{n} Min.",
+      "list": "Freie Zeiten",
+      "count": "{n, plural, =1 {Eine freie Zeit} other {# freie Zeiten}}",
+      "none": "An diesem Tag passt nichts mehr.",
+      "tooSoon": "Heute nicht mehr: Diese Terminart braucht 24 Stunden Vorlauf.",
+      "offline": "Diese Terminart vergibt nur die Praxis.",
+      "booked": "{time} Uhr ist gebucht. Für alle anderen ist diese Zeit jetzt weg."
+    },
+    "offer": {
+      "title": "Eine Absage bleibt keine Lücke",
+      "text": "Die erste Person auf der Warteliste, bei der Terminart und Zeitraum passen, bekommt das Angebot. Sie hat zwei Stunden Zeit.",
+      "day": "Termine am Nachmittag",
+      "list": "Warteliste",
+      "cancel": "Termin um 14:15 absagen",
+      "asking": "14:15 ist frei. Das Angebot ist unterwegs.",
+      "done": "14:15 ist wieder besetzt.",
+      "open": "Niemand wollte. 14:15 ist wieder online buchbar.",
+      "again": "Noch einmal",
+      "accept": "Nimmt an",
+      "ignore": "Zeit läuft ab",
+      "accepted": "Angenommen",
+      "expired": "Abgelaufen",
+      "twoHours": "2 Std. Zeit",
+      "people": {
+        "albers": {
+          "name": "Frau Albers",
+          "wish": "Impfung, diese Woche",
+          "why": "Andere Terminart"
+        },
+        "demir": {
+          "name": "Herr Demir",
+          "wish": "Kontrolltermin, ab nächster Woche",
+          "why": "Anderer Zeitraum"
+        },
+        "novak": {
+          "name": "Frau Novak",
+          "wish": "Kontrolltermin, diese Woche"
+        },
+        "brandt": {
+          "name": "Herr Brandt",
+          "wish": "Kontrolltermin, jederzeit"
+        }
+      }
+    },
+    "screen": {
+      "title": "Namen bleiben am Empfang",
+      "text": "Auf dem Bildschirm im Wartezimmer stehen nur Nummer und Raum.",
+      "screen": "Bitte eintreten",
+      "room": "Sprechzimmer {n}",
+      "desk": "Das sieht nur der Empfang",
+      "waits": "seit {n} Min.",
+      "next": "Nächste Person aufrufen"
+    },
+    "practicesTitle": "Selbst einen Termin buchen",
+    "practicesLead": "Die Buchung in den beiden Demo-Praxen funktioniert vollständig, ohne Konto. E-Mails landen in einem Demo-Postfach auf der Seite.",
+    "bookHere": "Termin buchen",
+    "factsTitle": "Was mit den Daten passiert",
+    "facts": {
+      "consent": {
+        "title": "Nur mit Zustimmung",
+        "text": "Erinnerungen und Einladungen gehen nur an Personen, die zugestimmt haben. Ein Widerruf gilt sofort."
+      },
+      "neutral": {
+        "title": "Keine Diagnose in der E-Mail",
+        "text": "Nachrichten nennen Praxis und Uhrzeit, aber nicht den Grund des Besuchs."
+      },
+      "separate": {
+        "title": "Jede Praxis für sich",
+        "text": "Schon die Datenbank trennt die Praxen voneinander, nicht erst die Oberfläche."
+      },
+      "log": {
+        "title": "Jeder Blick wird notiert",
+        "text": "Wer eine Patientenakte öffnet, steht mit Datum und Uhrzeit im Protokoll."
+      }
     }
   },
   "login": {
     "title": "Anmelden",
-    "lead": "Für Praxisteams: Verwaltung, Empfang und Ärztinnen und Ärzte.",
+    "lead": "Für das Praxisteam.",
     "email": "E-Mail-Adresse",
     "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     "password": "Passwort",
     "passwordRequired": "Bitte geben Sie Ihr Passwort ein.",
     "submit": "Anmelden",
-    "demoTitle": "Demo-Zugänge",
-    "demoText": "Alle Demo-Zugänge nutzen das Passwort {password} und können nur lesen.",
-    "demoNote": "Versuchen Sie es: Eine Änderung mit einem Demo-Zugang wird vom Server abgelehnt. Die öffentliche Buchung funktioniert dagegen vollständig.",
-    "roles": { "admin": "Praxismanagement", "mfa": "Empfang (MFA)", "arzt": "Ärztin / Arzt" }
+    "demoTitle": "Demo mit einem Klick",
+    "demoText": "Alle Zugänge können nur lesen. Passwort: <password></password>",
+    "demoNote": "Probieren Sie ruhig eine Änderung: Der Server lehnt sie ab.",
+    "roles": {
+      "admin": "Praxismanagement",
+      "mfa": "Empfang (MFA)",
+      "arzt": "Ärztin / Arzt"
+    }
   },
   "public": {
     "chooseReason": "Wofür brauchen Sie einen Termin?",
@@ -114,7 +205,12 @@
     "team": "Unser Team",
     "demoMailTitle": "Demo-Postfach",
     "demoMailNote": "In der Demo werden keine E-Mails versendet. So sähe die Nachricht aus; der Link funktioniert.",
-    "insurance": { "gkv": "Gesetzlich versichert", "pkv": "Privat versichert", "selbst": "Selbstzahler" }
+    "insurance": {
+      "gkv": "Gesetzlich versichert",
+      "pkv": "Privat versichert",
+      "selbst": "Selbstzahler"
+    },
+    "waitlistText": "Lassen Sie sich benachrichtigen, sobald jemand absagt. Das Angebot gilt zwei Stunden."
   },
   "booking": {
     "title": "Termin buchen",
@@ -191,10 +287,20 @@
     "codeHint": "6 Zeichen",
     "checkIn": "Einchecken",
     "yourNumber": "Ihre Aufrufnummer",
-    "queue": { "waiting": "Bitte nehmen Sie im Wartezimmer Platz.", "called": "Sie werden aufgerufen. Bitte schauen Sie auf die Anzeige.", "in_room": "Sie sind im Behandlungsraum.", "done": "Ihr Besuch ist abgeschlossen.", "left": "Ausgecheckt." },
+    "queue": {
+      "waiting": "Bitte nehmen Sie im Wartezimmer Platz.",
+      "called": "Sie werden aufgerufen. Bitte schauen Sie auf die Anzeige.",
+      "in_room": "Sie sind im Behandlungsraum.",
+      "done": "Ihr Besuch ist abgeschlossen.",
+      "left": "Ausgecheckt."
+    },
     "consentsTitle": "Benachrichtigungen",
     "consentsLead": "Hier können Sie Einwilligungen erteilen oder widerrufen. Die Änderung gilt sofort.",
-    "consent": { "reminder_email": "Erinnerung per E-Mail", "reminder_sms": "Erinnerung per SMS", "recall_email": "Einladungen zu Vorsorge und Impfungen per E-Mail" },
+    "consent": {
+      "reminder_email": "Erinnerung per E-Mail",
+      "reminder_sms": "Erinnerung per SMS",
+      "recall_email": "Einladungen zu Vorsorge und Impfungen per E-Mail"
+    },
     "consentSaved": "Ihre Auswahl wurde gespeichert.",
     "cancelTitle": "Termin absagen?",
     "cancelText": "Der Termin wird freigegeben und kann von anderen gebucht werden.",
@@ -266,28 +372,13 @@
     "readOnly": "Nur lesen (Demo)",
     "bookingPage": "Buchungsseite",
     "switchFailed": "Praxis konnte nicht gewechselt werden.",
-    "role": { "admin": "Praxismanagement", "mfa": "Empfang (MFA)", "arzt": "Ärztin / Arzt" }
-  },
-  "dashboard": {
-    "greeting": "Guten Tag, {name}",
-    "newAppointment": "Neuer Termin",
-    "today": "Termine heute",
-    "todayHint": "{cancelled} abgesagt",
-    "pending": "Unbestätigt",
-    "pendingHint": "Online-Anfragen ohne Bestätigung",
-    "waitlist": "Warteliste",
-    "waitlistHint": "Personen warten auf einen Termin",
-    "online": "Online-Buchungen",
-    "onlineHint": "in den letzten 7 Tagen",
-    "next": "Nächste Termine",
-    "toCalendar": "Zum Kalender",
-    "nothingNext": "Heute stehen keine weiteren Termine an.",
-    "shortcuts": "Schnellzugriff",
-    "goWaitingRoom": "Wartezimmer öffnen",
-    "goPatients": "Patient suchen",
-    "goWaitlist": "Warteliste",
-    "goOutbox": "Postausgang",
-    "goReports": "Berichte"
+    "role": {
+      "admin": "Praxismanagement",
+      "mfa": "Empfang (MFA)",
+      "arzt": "Ärztin / Arzt"
+    },
+    "quick": "Schnellnavigation",
+    "more": "Mehr"
   },
   "calendar": {
     "title": "Kalender",
@@ -303,12 +394,19 @@
     "day": "Tag",
     "week": "Woche",
     "empty": "Keine Termine in diesem Zeitraum.",
-    "absence": { "urlaub": "Urlaub", "krank": "Krank", "fortbildung": "Fortbildung", "sonstiges": "Abwesend" },
+    "absence": {
+      "urlaub": "Urlaub",
+      "krank": "Krank",
+      "fortbildung": "Fortbildung",
+      "sonstiges": "Abwesend"
+    },
     "blockTitle": "Zeit blocken",
     "wholePractice": "Ganze Praxis",
     "from": "Von",
     "to": "Bis",
-    "reason": "Grund"
+    "reason": "Grund",
+    "count": "{n, plural, =1 {1 Termin} other {# Termine}}",
+    "none": "Keine Termine"
   },
   "patientPicker": {
     "label": "Patient/in",
@@ -360,14 +458,30 @@
     "patient": "Patient/in",
     "anonymized": "Anonymisiert",
     "insurance": "Versicherung",
-    "ins": { "gkv": "Gesetzlich", "pkv": "Privat", "selbst": "Selbstzahler" },
+    "ins": {
+      "gkv": "Gesetzlich",
+      "pkv": "Privat",
+      "selbst": "Selbstzahler"
+    },
     "source": "Buchungsweg",
-    "src": { "online": "Online", "phone": "Telefon", "walk_in": "Vor Ort", "recall": "Recall", "waitlist": "Warteliste" },
+    "src": {
+      "online": "Online",
+      "phone": "Telefon",
+      "walk_in": "Vor Ort",
+      "recall": "Recall",
+      "waitlist": "Warteliste"
+    },
     "room": "Raum",
     "reminder": "Erinnerung",
     "noReminder": "Keine gesendet",
     "callNumber": "Aufrufnummer",
-    "q": { "waiting": "wartet", "called": "aufgerufen", "in_room": "im Raum", "done": "fertig", "left": "gegangen" },
+    "q": {
+      "waiting": "wartet",
+      "called": "aufgerufen",
+      "in_room": "im Raum",
+      "done": "fertig",
+      "left": "gegangen"
+    },
     "series": "Serie",
     "partOfSeries": "Teil einer Serie",
     "note": "Notiz",
@@ -416,8 +530,15 @@
     "left": "Ohne Behandlung gegangen",
     "start": "Im Raum",
     "finish": "Fertig",
-    "qs": { "called": "aufgerufen", "in_room": "im Raum" },
-    "end": { "done": "fertig", "left": "gegangen", "no_show": "nicht erschienen" },
+    "qs": {
+      "called": "aufgerufen",
+      "in_room": "im Raum"
+    },
+    "end": {
+      "done": "fertig",
+      "left": "gegangen",
+      "no_show": "nicht erschienen"
+    },
     "dateNote": "Stand: {date}. Die Anzeige im Wartezimmer zeigt nur Nummern."
   },
   "patients": {
@@ -452,12 +573,21 @@
     "save": "Speichern",
     "consents": "Einwilligungen",
     "consentsLead": "Erteilt am Empfang. Jede Änderung wird mit Textversion gespeichert.",
-    "consent": { "reminder_email": "Erinnerung per E-Mail", "reminder_sms": "Erinnerung per SMS", "recall_email": "Recall per E-Mail", "recall_sms": "Recall per SMS" },
+    "consent": {
+      "reminder_email": "Erinnerung per E-Mail",
+      "reminder_sms": "Erinnerung per SMS",
+      "recall_email": "Recall per E-Mail",
+      "recall_sms": "Recall per SMS"
+    },
     "consentSaved": "Einwilligung gespeichert.",
     "consentHistory": "Verlauf anzeigen",
     "granted": "erteilt",
     "withdrawn": "widerrufen",
-    "src": { "online": "online", "reception": "Empfang", "link": "Link" },
+    "src": {
+      "online": "online",
+      "reception": "Empfang",
+      "link": "Link"
+    },
     "appointments": "Termine",
     "noAppointments": "Noch keine Termine.",
     "notes": "Organisatorische Notizen",
@@ -503,7 +633,13 @@
     "offer": "Angebot: {date}",
     "remove": "Entfernen",
     "removed": "Eintrag entfernt.",
-    "st": { "waiting": "Wartet", "offered": "Angebot offen", "booked": "Gebucht", "expired": "Abgelaufen", "cancelled": "Entfernt" }
+    "st": {
+      "waiting": "Wartet",
+      "offered": "Angebot offen",
+      "booked": "Gebucht",
+      "expired": "Abgelaufen",
+      "cancelled": "Entfernt"
+    }
   },
   "absences": {
     "title": "Abwesenheiten",
@@ -514,7 +650,12 @@
     "to": "Bis einschließlich",
     "periodInvalid": "Das Ende muss nach dem Beginn liegen.",
     "reason": "Grund",
-    "r": { "urlaub": "Urlaub", "krank": "Krank", "fortbildung": "Fortbildung", "sonstiges": "Sonstiges" },
+    "r": {
+      "urlaub": "Urlaub",
+      "krank": "Krank",
+      "fortbildung": "Fortbildung",
+      "sonstiges": "Sonstiges"
+    },
     "note": "Notiz",
     "noteHint": "Keine Gesundheitsangaben.",
     "affectedTitle": "Betroffene Termine",
@@ -533,7 +674,9 @@
     "toDate": "Neuer Tag",
     "toDateHint": "Leer lassen, um am selben Tag zu bleiben.",
     "moveDone": "Umbuchung abgeschlossen.",
-    "moveResult": "{moved} verschoben, {failed} nicht möglich."
+    "moveResult": "{moved} verschoben, {failed} nicht möglich.",
+    "tracks": "Abwesenheiten der nächsten zehn Wochen",
+    "fromTo": "{from} bis {to}"
   },
   "notifications": {
     "title": "Kommunikation",
@@ -552,9 +695,24 @@
     "recipient": "Empfänger",
     "statusLabel": "Status",
     "to": "An",
-    "status": { "queued": "Wartend", "sent": "Gesendet", "skipped": "Nicht gesendet", "failed": "Fehler" },
-    "skip": { "no_consent": "Keine Einwilligung" },
-    "kind": { "confirm_request": "Bestätigungslink", "booking_confirmation": "Buchungsbestätigung", "reminder": "Erinnerung", "change": "Terminänderung", "cancellation": "Absage", "waitlist_offer": "Wartelisten-Angebot", "recall_invite": "Recall-Einladung" },
+    "status": {
+      "queued": "Wartend",
+      "sent": "Gesendet",
+      "skipped": "Nicht gesendet",
+      "failed": "Fehler"
+    },
+    "skip": {
+      "no_consent": "Keine Einwilligung"
+    },
+    "kind": {
+      "confirm_request": "Bestätigungslink",
+      "booking_confirmation": "Buchungsbestätigung",
+      "reminder": "Erinnerung",
+      "change": "Terminänderung",
+      "cancellation": "Absage",
+      "waitlist_offer": "Wartelisten-Angebot",
+      "recall_invite": "Recall-Einladung"
+    },
     "rulesLead": "Wann vor dem Termin erinnert wird. Die Einwilligung wird direkt vor dem Versand geprüft.",
     "ruleLabel": "{hours} Stunden vorher per {channel}",
     "deleteRule": "Regel löschen",
@@ -577,7 +735,11 @@
     "name": "Name",
     "namePlaceholder": "z. B. Grippeschutzimpfung Herbst",
     "category": "Kategorie",
-    "cat": { "vorsorge": "Vorsorge", "impfung": "Impfung", "kontrolle": "Kontrolle" },
+    "cat": {
+      "vorsorge": "Vorsorge",
+      "impfung": "Impfung",
+      "kontrolle": "Kontrolle"
+    },
     "type": "Terminart",
     "months": "Letzter Besuch vor mindestens (Monaten)",
     "monthsHint": "Wer in dieser Zeit nicht da war und keinen Termin hat.",
@@ -586,7 +748,11 @@
     "consentOnly": "Personen ohne gültige Recall-Einwilligung werden nie angeschrieben, auch wenn sie sonst passen.",
     "empty": "Noch keine Kampagnen.",
     "statusLabel": "Status",
-    "st": { "draft": "Entwurf", "sending": "Wird versendet", "sent": "Versendet" },
+    "st": {
+      "draft": "Entwurf",
+      "sending": "Wird versendet",
+      "sent": "Versendet"
+    },
     "sent": "Angeschrieben",
     "booked": "Gebucht",
     "optedOut": "Abgemeldet",
@@ -600,7 +766,13 @@
     "noTargets": "Keine Empfänger.",
     "patient": "Patient/in",
     "lastVisit": "Letzter Besuch",
-    "target": { "pending": "Ausstehend", "sent": "Gesendet", "booked": "Gebucht", "skipped": "Übersprungen", "opted_out": "Abgemeldet" }
+    "target": {
+      "pending": "Ausstehend",
+      "sent": "Gesendet",
+      "booked": "Gebucht",
+      "skipped": "Übersprungen",
+      "opted_out": "Abgemeldet"
+    }
   },
   "reports": {
     "title": "Berichte",
@@ -616,33 +788,72 @@
     "utilization": "Auslastung",
     "utilizationHint": "gebuchte Zeit / Sprechzeit",
     "onlineShare": "Online-Anteil",
-    "avgWait": "Ø Wartezeit {n} Min.",
-    "perDay": "Termine pro Tag",
-    "nAppointments": "{n} Termine",
-    "noShowsByType": "No-Shows nach Terminart",
-    "noShowsByTypeLead": "Anteil nicht erschienener Termine",
-    "noShowsByWeekday": "No-Shows nach Wochentag",
+    "avgWait": "Ø Wartezeit",
+    "perDay": {
+      "appointments": "Termine pro Tag",
+      "missed": "Nicht erschienen pro Tag",
+      "load": "Auslastung pro Tag",
+      "online": "Online-Anteil pro Tag",
+      "wait": "Wartezeit pro Tag"
+    },
+    "noShowsByType": "Nicht erschienen nach Terminart",
+    "noShowsByTypeLead": "Anteil an den abgeschlossenen Terminen",
+    "noShowsByWeekday": "Nicht erschienen nach Wochentag",
     "ofN": "{a} von {b}",
-    "utilByDoctor": "Auslastung nach Ärztin / Arzt",
-    "utilByDoctorLead": "Gebuchte Minuten im Verhältnis zur Sprechzeit",
-    "minutesOf": "{a} von {b} Minuten",
+    "utilByDoctor": "Auslastung nach Ärztin und Arzt",
+    "utilByDoctorLead": "Gebuchte Stunden im Verhältnis zur Sprechzeit. Ein Klick öffnet die Woche.",
     "waitByHour": "Wartezeit nach Uhrzeit",
     "waitByHourLead": "Von der Ankunft bis zum Aufruf",
     "min": "{n} Min.",
     "nVisits": "{n} Besuche",
     "sources": "Buchungswege",
-    "src": { "online": "Online", "phone": "Telefon", "walk_in": "Vor Ort", "recall": "Recall", "waitlist": "Warteliste" },
+    "src": {
+      "online": "Online",
+      "phone": "Telefon",
+      "walk_in": "Vor Ort",
+      "recall": "Recall",
+      "waitlist": "Warteliste"
+    },
     "reminderEffect": "Wirkung von Erinnerungen",
-    "reminderEffectLead": "No-Show-Quote mit und ohne Erinnerung",
+    "reminderEffectLead": "Wie viele von 100 Terminen ausfallen, mit und ohne Erinnerung",
     "withReminder": "Mit Erinnerung",
     "withoutReminder": "Ohne Erinnerung",
-    "table": "Als Tabelle anzeigen",
-    "wd": { "1": "Montag", "2": "Dienstag", "3": "Mittwoch", "4": "Donnerstag", "5": "Freitag", "6": "Samstag", "7": "Sonntag" }
+    "wd": {
+      "1": "Montag",
+      "2": "Dienstag",
+      "3": "Mittwoch",
+      "4": "Donnerstag",
+      "5": "Freitag",
+      "6": "Samstag",
+      "7": "Sonntag"
+    },
+    "onlineHint": "{n} online gebucht",
+    "otherWays": "Andere Wege",
+    "finished": "Abgeschlossen",
+    "share": "Anteil",
+    "hourHead": "Uhrzeit",
+    "visits": "Besuche",
+    "booked": "Gebucht",
+    "capacity": "Sprechzeit",
+    "metric": {
+      "missed": "Nicht erschienen",
+      "load": "Auslastung",
+      "online": "Online-Anteil",
+      "wait": "Wartezeit"
+    },
+    "perDayNote": "Oben eine Kennzahl wählen. Ein Klick auf einen Tag öffnet den Kalender."
   },
   "settings": {
     "title": "Praxis",
     "lead": "Stammdaten, Team, Terminarten und Ressourcen.",
-    "tab": { "general": "Allgemein", "doctors": "Ärztinnen & Ärzte", "types": "Terminarten", "resources": "Räume & Geräte", "displays": "Anzeigen", "holidays": "Feiertage" },
+    "tab": {
+      "general": "Allgemein",
+      "doctors": "Ärztinnen & Ärzte",
+      "types": "Terminarten",
+      "resources": "Räume & Geräte",
+      "displays": "Anzeigen",
+      "holidays": "Feiertage"
+    },
     "general": "Allgemein",
     "generalLead": "Diese Angaben erscheinen auf der Buchungsseite.",
     "practiceName": "Name der Praxis",
@@ -690,7 +901,17 @@
     "devicesLead": "Geräte werden wie Räume belegt und nie doppelt vergeben.",
     "resourceName": "Bezeichnung",
     "resourceKind": "Art",
-    "kind": { "behandlung": "Behandlungsraum", "labor": "Labor", "eingriff": "Eingriffsraum", "gespraech": "Gesprächsraum", "diagnostik": "Diagnostik", "ekg": "EKG", "ultraschall": "Ultraschall", "roentgen": "Röntgen", "lungenfunktion": "Lungenfunktion" },
+    "kind": {
+      "behandlung": "Behandlungsraum",
+      "labor": "Labor",
+      "eingriff": "Eingriffsraum",
+      "gespraech": "Gesprächsraum",
+      "diagnostik": "Diagnostik",
+      "ekg": "EKG",
+      "ultraschall": "Ultraschall",
+      "roentgen": "Röntgen",
+      "lungenfunktion": "Lungenfunktion"
+    },
     "holidays": "Feiertage",
     "holidaysLead": "Gesetzliche Feiertage im Bundesland der Praxis. An diesen Tagen gibt es keine Termine.",
     "year": "Jahr",
@@ -711,7 +932,15 @@
     "code": "Kürzel",
     "codeHint": "Großbuchstaben, 2–16 Zeichen",
     "category": "Kategorie",
-    "cat": { "akut": "Akut", "vorsorge": "Vorsorge", "kontrolle": "Kontrolle", "impfung": "Impfung", "erstgespraech": "Erstgespräch", "eingriff": "Eingriff", "sprechstunde": "Sprechstunde" },
+    "cat": {
+      "akut": "Akut",
+      "vorsorge": "Vorsorge",
+      "kontrolle": "Kontrolle",
+      "impfung": "Impfung",
+      "erstgespraech": "Erstgespräch",
+      "eingriff": "Eingriff",
+      "sprechstunde": "Sprechstunde"
+    },
     "nameDe": "Name (Deutsch)",
     "nameEn": "Name (Englisch)",
     "description": "Beschreibung für Patienten",
@@ -742,7 +971,12 @@
   "admin": {
     "title": "Verwaltung",
     "lead": "Benutzer, Protokoll und Datenschutz.",
-    "tab": { "users": "Benutzer", "audit": "Protokoll", "privacy": "Datenschutz", "consents": "Einwilligungstexte" },
+    "tab": {
+      "users": "Benutzer",
+      "audit": "Protokoll",
+      "privacy": "Datenschutz",
+      "consents": "Einwilligungstexte"
+    },
     "users": "Benutzer",
     "usersLead": "Wer in dieser Praxis arbeitet und welche Rolle hat.",
     "addUser": "Benutzer anlegen",
@@ -774,7 +1008,14 @@
     "anonymize": "Anonymisieren",
     "delete": "Löschen",
     "save": "Speichern",
-    "entity": { "appointments": "Termine", "notifications": "Nachrichten", "audit_events": "Protokoll", "booking_tokens": "Buchungslinks", "waitlist": "Warteliste", "patients": "Inaktive Patienten" },
+    "entity": {
+      "appointments": "Termine",
+      "notifications": "Nachrichten",
+      "audit_events": "Protokoll",
+      "booking_tokens": "Buchungslinks",
+      "waitlist": "Warteliste",
+      "patients": "Inaktive Patienten"
+    },
     "requests": "Betroffenenanfragen",
     "requestsLead": "Auskunft und Löschung, Frist 1 Monat (Art. 12 Abs. 3 DSGVO).",
     "noRequests": "Keine Anfragen.",
@@ -782,8 +1023,15 @@
     "kind": "Art",
     "requested": "Eingang",
     "status": "Status",
-    "req": { "export": "Auskunft", "erasure": "Löschung" },
-    "rs": { "open": "Offen", "done": "Erledigt", "rejected": "Abgelehnt" },
+    "req": {
+      "export": "Auskunft",
+      "erasure": "Löschung"
+    },
+    "rs": {
+      "open": "Offen",
+      "done": "Erledigt",
+      "rejected": "Abgelehnt"
+    },
     "dueBy": "fällig {date}",
     "markDone": "Erledigt",
     "reject": "Ablehnen",
@@ -805,7 +1053,11 @@
     "textEn": "Text (Englisch)",
     "since": "gültig seit {date}",
     "olderVersions": "{n, plural, =0 {keine älteren Versionen} one {# ältere Version} other {# ältere Versionen}}",
-    "purpose": { "reminder": "Erinnerung", "recall": "Recall", "privacy_notice": "Datenschutzhinweis" }
+    "purpose": {
+      "reminder": "Erinnerung",
+      "recall": "Recall",
+      "privacy_notice": "Datenschutzhinweis"
+    }
   },
   "account": {
     "title": "Mein Konto",
@@ -823,5 +1075,172 @@
     "mismatch": "Die Passwörter stimmen nicht überein.",
     "submit": "Passwort ändern",
     "changed": "Passwort geändert."
+  },
+  "day": {
+    "phase": {
+      "expected": "Geplant",
+      "waiting": "Wartet",
+      "room": "Im Raum",
+      "done": "Erledigt",
+      "missed": "Nicht erschienen"
+    },
+    "source": {
+      "online": "Online",
+      "phone": "Telefon",
+      "walk_in": "Vor Ort",
+      "recall": "Einladung",
+      "waitlist": "Warteliste"
+    },
+    "colourBy": "Farbe nach",
+    "colour": {
+      "phase": "Ablauf",
+      "type": "Terminart",
+      "source": "Buchungsweg"
+    },
+    "legend": "Termine hervorheben",
+    "hand": "Uhrzeit",
+    "min": "Min.",
+    "spoken": "{time} Uhr, {n, plural, =0 {niemand wartet} =1 {eine Person wartet} other {# Personen warten}}",
+    "pictureLabel": "Praxistag am {date}",
+    "waitingRoom": "Wartezimmer",
+    "dotNote": "Ein Punkt, eine Person",
+    "crowdLabel": "Verlauf der wartenden Personen über den Tag",
+    "roomAt": "Wartezimmer um {time}",
+    "roomPlanned": "Geplant um {time}",
+    "peopleWait": "{n, plural, =1 {Person wartet} other {Personen warten}}",
+    "dueSoon": "{n, plural, =1 {Termin} other {Termine}} in 15 Min.",
+    "longest": "längste {n} Min.",
+    "waitsSince": "seit {n} Min.",
+    "waited": "{n} Min. gewartet",
+    "treats": "{name} im Raum{n, plural, =0 {} other {, # warten}}",
+    "nWaiting": "{n, plural, =1 {1 Person wartet} other {# Personen warten}}",
+    "freeUntil": "frei bis {time}",
+    "finished": "fertig für heute",
+    "nAppointments": "{n, plural, =1 {1 Termin} other {# Termine}}",
+    "noConsultation": "Keine Sprechzeit",
+    "noAppointments": "Noch keine Termine",
+    "weekend": "Wochenende",
+    "planNote": "{n, plural, =1 {1 Termin ist} other {# Termine sind}} schon gebucht.",
+    "lookBack": "Um {time} war es am vollsten.",
+    "dayOver": "Der Tag ist vorbei. Um {time} war es am vollsten.",
+    "closedToday": "Heute geschlossen ({reason}). Sie sehen den letzten Sprechtag.",
+    "beforeOpening": "Noch geschlossen. Sie sehen den letzten Sprechtag.",
+    "previousDay": "Voriger Sprechtag",
+    "nextDay": "Nächster Sprechtag",
+    "toToday": "Zu heute",
+    "toNow": "Zu jetzt",
+    "reset": "Zurücksetzen",
+    "play": "Tag abspielen",
+    "pause": "Anhalten",
+    "loading": "Der Praxistag wird geladen"
+  },
+  "start": {
+    "greeting": "Guten Tag, {name}",
+    "greetingPlain": "Guten Tag",
+    "stateWaiting": "{n, plural, =1 {Eine Person wartet} other {# Personen warten}}, die längste Wartezeit ist {min} Minuten.",
+    "stateQuiet": "Das Wartezimmer ist leer. {n, plural, =0 {Heute kommt niemand mehr.} =1 {Ein Termin steht noch an.} other {# Termine stehen noch an.}}",
+    "newAppointment": "Neuer Termin",
+    "refresh": "Jetzt aktualisieren",
+    "range": "Zeitraum",
+    "days": "{n} Tage",
+    "place": "Standort",
+    "allPlaces": "Alle Standorte",
+    "doctor": "Ärztin / Arzt",
+    "allDoctors": "Alle",
+    "figures": "Kennzahlen",
+    "today": "Termine heute",
+    "todayNote": "{done} erledigt, {missed} nicht erschienen",
+    "waitingNow": "Warten jetzt",
+    "longestNow": "längste Wartezeit {n} Min.",
+    "nobodyWaits": "Ihr Wartezimmer ist leer",
+    "pending": "Unbestätigt",
+    "pendingNote": "Online-Anfragen",
+    "pendingTitle": "Unbestätigte Anfragen",
+    "pendingText": "Diese Termine sind reserviert, der Link in der E-Mail wurde noch nicht angeklickt.",
+    "pendingNone": "Alle Anfragen sind bestätigt.",
+    "waitlist": "Warteliste",
+    "waitlistNote": "möchten einen früheren Termin",
+    "waitlistPanelNote": "Wird etwas frei, bekommt die erste passende Person das Angebot.",
+    "waitlistNone": "Niemand steht auf der Warteliste.",
+    "openWaitlist": "Alle ansehen",
+    "between": "{from} bis {to}",
+    "avgWait": "Mittlere Wartezeit",
+    "missed": "Nicht erschienen",
+    "inRange": "in {n} Tagen",
+    "noChange": "unverändert",
+    "longer": "{n} Min. länger als davor",
+    "shorter": "{n} Min. kürzer als davor",
+    "more": "{n} Punkte mehr als davor",
+    "fewer": "{n} Punkte weniger als davor",
+    "min": "{n} Min.",
+    "weekShort": "ab {date}",
+    "weekLong": "Woche {from} bis {to}",
+    "week": "Woche",
+    "dayHead": "Tag",
+    "clickDay": "Ein Klick zeigt den Tag oben im Bild.",
+    "clickWeek": "Eine Säule ist eine Woche. Ein Klick zeigt ihren ersten Sprechtag.",
+    "trend": {
+      "appointments": "Termine pro Tag",
+      "wait": "Wartezeit pro Tag",
+      "missed": "Nicht erschienen pro Tag"
+    },
+    "metricLabel": "Kennzahl",
+    "metric": {
+      "appointments": "Termine",
+      "wait": "Wartezeit",
+      "missed": "Ausfälle"
+    },
+    "period": "{from} bis {to}",
+    "goal": "Ziel",
+    "total": "Zusammen",
+    "asTable": "Als Tabelle",
+    "asChart": "Als Diagramm",
+    "noData": "In diesem Zeitraum gibt es keine Termine.",
+    "sources": "Wie gebucht wird",
+    "sourcesNote": "Ein Klick hebt den Weg oben hervor.",
+    "sourceHead": "Buchungsweg",
+    "hours": "Wann es voll wird",
+    "hoursNote": "Ein Klick zeigt diese Stunde am letzten passenden Tag.",
+    "weekday": "Wochentag",
+    "hour": "{h} Uhr",
+    "perHour": "{n} Termine pro Stunde",
+    "quiet": "ruhig",
+    "busy": "voll",
+    "short": "kurz",
+    "long": "lang",
+    "wd": {
+      "1": "Montag",
+      "2": "Dienstag",
+      "3": "Mittwoch",
+      "4": "Donnerstag",
+      "5": "Freitag",
+      "6": "Samstag",
+      "7": "Sonntag"
+    },
+    "types": "Terminarten",
+    "typesNote": "Ein Klick zeigt, wo sie im Tag liegen.",
+    "typeHead": "Terminart",
+    "utilization": "Auslastung",
+    "utilizationNote": "Gebuchte Zeit im Verhältnis zur Sprechzeit.",
+    "hoursOf": "{a} von {b} Std.",
+    "reminders": "Wirken Erinnerungen?",
+    "remindersNote": "Von 100 Terminen bleiben die leeren Kapseln unbesetzt.",
+    "withReminder": "Mit Erinnerung",
+    "withoutReminder": "Ohne Erinnerung",
+    "ofFinished": "{a} von {b} Terminen",
+    "recall": "Einladungen",
+    "recallNote": "Vorsorge, Kontrolle und Impfung.",
+    "openRecall": "Alle ansehen",
+    "recallNone": "Noch keine Einladungen verschickt.",
+    "recallTargets": "Ausgewählt",
+    "recallSent": "Eingeladen",
+    "recallBooked": "Termin gebucht",
+    "next": "Als Nächstes",
+    "nextNote": "Die nächsten Termine von heute.",
+    "nothingNext": "Heute stehen keine weiteren Termine an.",
+    "openWaitingRoom": "Wartezimmer öffnen",
+    "openMyDay": "Mein Tag öffnen",
+    "updatedAt": "Stand {time} Uhr",
+    "updating": "Wird aktualisiert"
   }
 }

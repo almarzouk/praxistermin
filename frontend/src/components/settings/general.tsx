@@ -21,7 +21,7 @@ export function GeneralSettings() {
   return (
     <Card>
       <CardHeader title={t('general')} description={t('generalLead')} />
-      <form className="grid gap-4 p-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <form className="grid gap-4 px-6 pt-1 pb-6 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <Field label={t('practiceName')}>{(p) => <Input {...p} value={d.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
         <Field label={t('specialty')}>{(p) => <Input {...p} value={d.specialty} onChange={(e) => set({ specialty: e.target.value })} />}</Field>
         <Field label={t('street')}>{(p) => <Input {...p} value={d.street} onChange={(e) => set({ street: e.target.value })} />}</Field>
@@ -51,7 +51,7 @@ export function LocationsSettings() {
       {q.isPending ? <div className="p-4"><LoadingState rows={2} /></div> : (
         <ul className="divide-y divide-line">
           {q.data?.map((l) => (
-            <li key={l.id} className="flex items-center justify-between gap-3 px-5 py-3">
+            <li key={l.id} className="flex items-center justify-between gap-3 px-6 py-3">
               <div><p className="font-medium">{l.name}{l.isMain && <span className="ml-2 text-xs text-muted">({t('main')})</span>}</p><p className="text-sm text-muted">{l.street}, {l.zip} {l.city}{l.phone && ` · ${l.phone}`}</p></div>
               <Button size="sm" variant="secondary" onClick={() => setEdit({ id: l.id, name: l.name, street: l.street, zip: l.zip, city: l.city, phone: l.phone ?? '' })}>{t('edit')}</Button>
             </li>

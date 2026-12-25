@@ -1,12 +1,12 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { LogIn } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { Button, useProblemMessage, useToast } from './ui';
+import { useProblemMessage, useToast } from './ui';
 
 /** The demo password is public on purpose: these accounts are read-only in the API. */
 export const DEMO_PASSWORD = 'PraxisTermin-Demo-2026';
@@ -17,7 +17,8 @@ export const DEMO_ACCOUNTS = [
   { email: 'demo.verwaltung@ortho-nordstadt.example', role: 'admin', practice: 'Orthopädie Zentrum Nordstadt' },
 ] as const;
 
-export function DemoLogins({ compact }: { compact?: boolean }) {
+/** One push of the capsule signs you in. */
+export function DemoLogins({ className }: { className?: string }) {
   const t = useTranslations('login');
   const router = useRouter();
   const qc = useQueryClient();
@@ -38,18 +39,18 @@ export function DemoLogins({ compact }: { compact?: boolean }) {
   }
 
   return (
-    <ul className={compact ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>
+    <ul className={className ?? 'grid gap-3'}>
       {DEMO_ACCOUNTS.map((a) => (
         <li key={a.email}>
-          <Button variant="secondary" className="h-auto w-full justify-between py-2.5 text-left" onClick={() => go(a.email)} loading={busy === a.email} disabled={!!busy}>
-            <span className="flex w-full items-center justify-between gap-3">
-            <span>
-              <span className="block font-semibold">{t(`roles.${a.role}`)}</span>
-              <span className="block text-xs font-normal text-muted">{a.practice}</span>
+          <button type="button" className="push" onClick={() => go(a.email)} aria-busy={busy === a.email} disabled={!!busy}>
+            <span className="push-knob" aria-hidden>
+              {busy === a.email ? <Loader2 className="size-5 animate-spin" /> : <ChevronRight className="size-6" />}
             </span>
-            <LogIn className="size-4 text-brand-600" aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-[1.0625rem] leading-tight font-bold tracking-tight">{t(`roles.${a.role}`)}</span>
+              <span className="mt-0.5 block truncate text-sm text-muted">{a.practice}</span>
             </span>
-          </Button>
+          </button>
         </li>
       ))}
     </ul>
